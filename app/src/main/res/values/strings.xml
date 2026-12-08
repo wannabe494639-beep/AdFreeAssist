@@ -1,0 +1,3 @@
+<resources>
+    <string name="service_description">Erkennt Werbeelemente in der offiziellen YouTube-App und kann deren Überspringen-Schaltfläche betätigen. Audioänderungen sind optional. Alle Daten bleiben lokal.</string>
+</resources>

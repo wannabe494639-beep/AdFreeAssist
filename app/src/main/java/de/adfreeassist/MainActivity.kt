@@ -1,0 +1,281 @@
+package de.adfreeassist
+
+import android.Manifest
+import android.content.ComponentName
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
+import android.view.accessibility.AccessibilityManager
+import android.accessibilityservice.AccessibilityServiceInfo
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+
+class MainActivity : ComponentActivity() {
+    private var allowed by mutableStateOf(false)
+    private var batteryExempt by mutableStateOf(false)
+    private val requestNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) lifecycleScope.launch { store.edit { it[Option.NOTIFY.key] = true } }
+        else Toast.makeText(this, "Statusbenachrichtigungen sind in Android deaktiviert.", Toast.LENGTH_LONG).show()
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            val preferences by store.data.collectAsState(initial = null)
+            val state by protection.collectAsState()
+            val audioWarning by audioIssue.collectAsState()
+            val dark = isSystemInDarkTheme()
+            val colors = if (dark) darkColorScheme(
+                primary = Color(0xFFA8CAFF), background = Color(0xFF0D1117),
+                surface = Color(0xFF151B24), surfaceVariant = Color(0xFF202A38)
+            ) else lightColorScheme(
+                primary = Color(0xFF174E9E), background = Color(0xFFF5F8FE),
+                surface = Color(0xFFFFFFFF), surfaceVariant = Color(0xFFE7EEF9)
+            )
+            MaterialTheme(colorScheme = colors) {
+                val current = preferences
+                if (current == null) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                } else {
+                    val scope = rememberCoroutineScope()
+                    val set: (Option, Boolean) -> Unit = { option, value ->
+                        if (option == Option.NOTIFY && value && Build.VERSION.SDK_INT >= 33 &&
+                            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                        ) {
+                            requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            scope.launch { store.edit { it[option.key] = value } }
+                        }
+                    }
+                    var page by rememberSaveable { mutableStateOf("home") }
+                    BackHandler(page != "home") { page = "home" }
+                    Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
+                        Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
+                            key(page, current.enabled(Option.SETUP)) {
+                                Column(
+                                    Modifier.widthIn(max = 640.dp).fillMaxWidth()
+                                        .verticalScroll(rememberScrollState()).padding(24.dp),
+                                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                                ) {
+                                    if (!current.enabled(Option.SETUP)) Setup {
+                                        scope.launch {
+                                            store.edit {
+                                                it[Option.SETUP.key] = true
+                                                it[Option.ENABLED.key] = true
+                                            }
+                                        }
+                                    } else when (page) {
+                                        "settings" -> {
+                                            PageHeader("Einstellungen") { page = "home" }
+                                            SettingsPanel(current, set) {
+                                                scope.launch {
+                                                    store.edit {
+                                                        it.remove(skipped)
+                                                        it.remove(silenced)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        "diagnostics" -> {
+                                            PageHeader("Diagnose") { page = "home" }
+                                            Diagnostics(state, audioWarning)
+                                        }
+                                        else -> Dashboard(current, state, dark, set, { page = it })
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val manager = getSystemService(AccessibilityManager::class.java)
+        val component = ComponentName(this, AdService::class.java)
+        allowed = manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
+            .any { service ->
+                val info = service.resolveInfo.serviceInfo
+                ComponentName(info.packageName, info.name) == component
+            }
+        batteryExempt = getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
+        if (protection.value == Protection.DISCONNECTED) AudioLease(this).restore()
+    }
+
+    private fun openSetting(action: String, uri: Uri? = null) {
+        runCatching { startActivity(Intent(action, uri)) }.onFailure {
+            Toast.makeText(this, "Diese Einstellung ist auf dem Gerät nicht direkt erreichbar.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    @Composable private fun Setup(finish: () -> Unit) {
+        Brand()
+        Text("Schutz einrichten", style = MaterialTheme.typography.headlineMedium)
+        Text("AdFree Assist erkennt sichtbare Werbeelemente in YouTube und kann Werbung überspringen oder die Medienlautstärke vorübergehend absenken.")
+        Section("Bedienungshilfe") {
+            Text("Android benötigt deine Freigabe, damit die App YouTubes sichtbare Bedienelemente lesen und die Werbeschaltfläche betätigen kann. Inhalte werden weder gespeichert noch übertragen.")
+            Text(if (allowed) "Bedienungshilfe ist aktiviert." else "Freigabe steht aus.")
+            OutlinedButton(onClick = { openSetting(Settings.ACTION_ACCESSIBILITY_SETTINGS) }) { Text("Bedienungshilfen öffnen") }
+        }
+        BatteryPanel()
+        Button(onClick = finish, enabled = allowed, modifier = Modifier.fillMaxWidth()) { Text("Schutz aktivieren und weiter") }
+    }
+
+    @Composable private fun Dashboard(
+        prefs: Preferences, state: Protection, dark: Boolean,
+        set: (Option, Boolean) -> Unit, navigate: (String) -> Unit
+    ) {
+        Brand()
+        val running = state in setOf(Protection.WAITING, Protection.YOUTUBE, Protection.AD, Protection.MUTED)
+        val statusColor by animateColorAsState(
+            if (running) if (dark) Color(0xFF8EE6B4) else Color(0xFF126235)
+            else MaterialTheme.colorScheme.onSurfaceVariant, label = "Schutzstatus"
+        )
+        Section("YouTube-Schutz") {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(state.label, Modifier.weight(1f), color = statusColor, style = MaterialTheme.typography.titleLarge)
+                Switch(
+                    checked = prefs.enabled(Option.ENABLED),
+                    onCheckedChange = { set(Option.ENABLED, it) },
+                    modifier = Modifier.semantics { contentDescription = "YouTube-Schutz" },
+                    thumbContent = null
+                )
+            }
+            if (!allowed) OutlinedButton(onClick = { openSetting(Settings.ACTION_ACCESSIBILITY_SETTINGS) }) {
+                Text("Bedienungshilfen öffnen")
+            }
+        }
+        Text("Lokale Statistiken", style = MaterialTheme.typography.titleLarge)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Metric("Übersprungen", (prefs[skipped] ?: 0L).toString(), Modifier.weight(1f))
+            Metric("Stummgeschaltet", (prefs[silenced] ?: 0L).toString(), Modifier.weight(1f))
+        }
+        Metric("Messbar eingesparte Zeit", "Nicht messbar")
+        Text("YouTube stellt die tatsächliche Restlaufzeit übersprungener Werbung über die Bedienungshilfe nicht verlässlich bereit.",
+            style = MaterialTheme.typography.bodySmall)
+        if (!prefs.enabled(Option.STATS)) Text("Statistikerfassung pausiert")
+        OutlinedButton(onClick = { navigate("settings") }, modifier = Modifier.fillMaxWidth()) { Text("Einstellungen") }
+        OutlinedButton(onClick = { navigate("diagnostics") }, modifier = Modifier.fillMaxWidth()) { Text("Diagnose") }
+    }
+
+    @Composable private fun SettingsPanel(prefs: Preferences, set: (Option, Boolean) -> Unit, reset: () -> Unit) {
+        var confirm by rememberSaveable { mutableStateOf(false) }
+        Section("Werbung") {
+            Toggle(Option.SKIP, prefs, set)
+            Toggle(Option.MUTE, prefs, set, prefs.enabled(Option.RESTORE))
+            Toggle(Option.RESTORE, prefs, set)
+            Text("Das automatische Stummschalten setzt die Wiederherstellung voraus. Die Medienlautstärke gilt systemweit.",
+                style = MaterialTheme.typography.bodySmall)
+        }
+        Section("Betrieb und Daten") {
+            Toggle(Option.BACKGROUND, prefs, set)
+            Toggle(Option.NOTIFY, prefs, set)
+            Toggle(Option.STATS, prefs, set)
+            TextButton(onClick = { confirm = true }) { Text("Alle Statistiken zurücksetzen") }
+        }
+        Section("Experimente") {
+            Toggle(Option.EXPERIMENTS, prefs, set)
+            if (prefs.enabled(Option.EXPERIMENTS)) Text(
+                "Derzeit ist kein zuverlässiger Netzwerkfilter belegt. Diese Option zeigt den Untersuchungsstand an."
+            )
+        }
+        if (confirm) AlertDialog(
+            onDismissRequest = { confirm = false },
+            title = { Text("Statistiken löschen?") },
+            text = { Text("Alle lokal erfassten Zähler werden gelöscht.") },
+            confirmButton = { TextButton(onClick = { reset(); confirm = false }) { Text("Zurücksetzen") } },
+            dismissButton = { TextButton(onClick = { confirm = false }) { Text("Abbrechen") } }
+        )
+    }
+
+    @Composable private fun Diagnostics(state: Protection, warning: Boolean) {
+        Section("Dienst") {
+            Text(state.label)
+            Text(if (allowed) "Android-Freigabe erteilt" else "Android-Freigabe fehlt")
+            OutlinedButton(onClick = { openSetting(Settings.ACTION_ACCESSIBILITY_SETTINGS) }) { Text("Bedienungshilfen öffnen") }
+            if (warning) Text("Die Lautstärkewiederherstellung war nicht verifizierbar. Prüfe die Medienlautstärke in Android.")
+        }
+        BatteryPanel()
+        Section("Datenschutz") {
+            Text("Die App verarbeitet sichtbare Bedienelemente des offiziellen YouTube-Pakets im Arbeitsspeicher. Einstellungen und Zähler bleiben auf diesem Gerät.")
+        }
+    }
+
+    @Composable private fun BatteryPanel() {
+        Section("Akku und HyperOS") {
+            Text(if (batteryExempt) "Android meldet eine Ausnahme von der Akkuoptimierung." else "Android meldet keine Ausnahme von der Akkuoptimierung.")
+            Text("Optional bei Dienstunterbrechungen auf Xiaomi. In der App-Info kann je nach HyperOS-Version unter Akku „Keine Einschränkungen“ und unter Apps „Autostart“ verfügbar sein.")
+            OutlinedButton(onClick = { openSetting(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS) }) { Text("Akkuoptimierung öffnen") }
+            TextButton(onClick = { openSetting(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$packageName".toUri()) }) { Text("App-Info öffnen") }
+        }
+    }
+}
+
+@Composable private fun Brand() {
+    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Image(painterResource(R.drawable.shield), contentDescription = null, modifier = Modifier.size(56.dp))
+        Text("AdFree Assist", style = MaterialTheme.typography.headlineMedium)
+    }
+}
+
+@Composable private fun PageHeader(title: String, back: () -> Unit) {
+    TextButton(onClick = back, contentPadding = PaddingValues(0.dp)) { Text("‹ Zur Startseite") }
+    Text(title, style = MaterialTheme.typography.headlineMedium)
+}
+
+@Composable private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            content()
+        }
+    }
+}
+
+@Composable private fun Metric(label: String, value: String, modifier: Modifier = Modifier) {
+    Card(modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(value, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+            Text(label, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+@Composable private fun Toggle(option: Option, prefs: Preferences, set: (Option, Boolean) -> Unit, enabled: Boolean = true) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Text(option.label, Modifier.weight(1f))
+        Switch(checked = prefs.enabled(option) && enabled, enabled = enabled, onCheckedChange = { set(option, it) })
+    }
+}

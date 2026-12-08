@@ -1,0 +1,81 @@
+package de.adfreeassist
+
+import java.util.Locale
+
+internal const val YOUTUBE = "com.google.android.youtube"
+
+internal object AdRules {
+    private val skipIds = setOf("skip_ad_button", "skip_ad_button_container")
+    private val playerIds = setOf("player_view", "player_fragment_container", "watch_player")
+    private val badgeIds = setOf("ad_badge", "ad_badge_view", "ad_badge_text", "ad_info_text", "ad_label")
+    private val explicitSkipLabels = setOf(
+        "skip ad", "skip ads", "werbung überspringen", "anzeigen überspringen", "anzeige überspringen"
+    )
+    private val skipLabels = explicitSkipLabels + setOf("skip", "überspringen")
+    private val adWords = setOf("ad", "ads", "advertisement")
+    private val markerWords = setOf("badge", "label", "info", "indicator", "countdown", "timer")
+    private val idWords = Regex("""[a-z]+""")
+    private val badge = Regex("""(?:ad|ads|advertisement|sponsored|werbung|anzeige|gesponsert)(?:\s*\d+\s*(?:of|von|/)\s*\d+)?(?:\s*[·•]\s*\d{1,2}:\d{2})?""")
+    private val countdown = Regex("""(?:\d{1,2}:\d{2}|\d{1,2}\s*(?:s|sec|sek\.?))""")
+    private val spaces = Regex("""[\s\u00a0\u202f]+""")
+
+    private fun normalized(label: String) = label.replace(spaces, " ").trim().lowercase(Locale.ROOT)
+    private fun tokens(id: String) = idWords.findAll(id).map { it.value }.toSet()
+
+    fun skipId(id: String?) = id in skipIds
+    fun skip(id: String?, labels: List<String>) =
+        skipId(id) && (labels.isEmpty() || labels.any { normalized(it) in skipLabels })
+
+    fun player(id: String) = id in playerIds
+
+    fun playerAdMarker(id: String?, labels: List<String>, inPlayer: Boolean): Boolean {
+        if (id in badgeIds) return labels.any { badge.matches(normalized(it)) }
+        if (!inPlayer || id == null) return false
+        val words = tokens(id)
+        if (words.none(adWords::contains) || words.none(markerWords::contains)) return false
+        return labels.any {
+            val label = normalized(it)
+            badge.matches(label) ||
+                (("countdown" in words || "timer" in words) && countdown.matches(label))
+        }
+    }
+
+    fun adaptiveSkip(labels: List<String>, samePlayerHasMarker: Boolean, uniqueCandidate: Boolean) =
+        samePlayerHasMarker && uniqueCandidate && labels.any { normalized(it) in explicitSkipLabels }
+
+    fun mightBeMarker(id: String, inPlayer: Boolean) =
+        id in badgeIds || (inPlayer && ("ad" in id) && markerWords.any(id::contains))
+
+    fun explicitSkip(labels: List<String>) = labels.any { normalized(it) in explicitSkipLabels }
+}
+
+internal class AdSession {
+    private enum class Phase { IDLE, AD, SKIP_REQUESTED }
+    private var phase = Phase.IDLE
+    private var started = 0L
+    var muted = false
+        private set
+    val inAd get() = phase != Phase.IDLE
+    val canSkip get() = phase == Phase.AD
+    fun observeAd(now: Long) {
+        if (phase == Phase.IDLE) {
+            phase = Phase.AD
+            started = now
+        }
+    }
+    fun expired(now: Long) = inAd && now - started >= MAX_SESSION_MS
+    fun requestedSkip() { phase = Phase.SKIP_REQUESTED }
+    fun recordMute(): Boolean {
+        if (muted) return false
+        muted = true
+        return true
+    }
+    fun clear() {
+        phase = Phase.IDLE
+        muted = false
+    }
+    companion object { const val MAX_SESSION_MS = 90_000L }
+}
+
+internal fun restorationVolume(original: Int, expected: Int, current: Int): Int? =
+    original.takeIf { current == expected && original != expected }

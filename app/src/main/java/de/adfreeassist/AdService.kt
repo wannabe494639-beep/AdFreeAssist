@@ -1,0 +1,317 @@
+package de.adfreeassist
+
+import android.Manifest
+import android.accessibilityservice.AccessibilityService
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.MutableStateFlow
+
+internal enum class Protection { DISCONNECTED, PAUSED, WAITING, YOUTUBE, AD, MUTED }
+internal val protection = MutableStateFlow(Protection.DISCONNECTED)
+internal val audioIssue = MutableStateFlow(false)
+
+class AdService : AccessibilityService() {
+    private val handler = Handler(Looper.getMainLooper())
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val audio by lazy { AudioLease(this) }
+    private val notifications by lazy { getSystemService(NotificationManager::class.java) }
+    private val session = AdSession()
+    private var settings: Preferences? = null
+    private var receiving = false
+    private var skipWindow = -1
+    private var settingsJob: Job? = null
+    private var attempts = 0
+    private var override = false
+    private var blockedUntilClear = false
+    private var lastAttempt: Long? = null
+    private var skipRequestedAt: Long? = null
+    private var firstMissingAt: Long? = null
+    private val scan = Runnable { inspect() }
+    private val deadline = Runnable {
+        blockedUntilClear = true
+        finishAd()
+        publish(Protection.YOUTUBE)
+    }
+    private val volumeReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            when (intent.action) {
+                Intent.ACTION_SCREEN_OFF -> leaveYouTube()
+                else -> if (audio.pending) observeVolume()
+            }
+        }
+    }
+
+    override fun onServiceConnected() {
+        if (receiving) return
+        audio.restore()
+        val filter = IntentFilter(Intent.ACTION_SCREEN_OFF).apply {
+            addAction("android.media.VOLUME_CHANGED_ACTION")
+        }
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(volumeReceiver, filter, RECEIVER_NOT_EXPORTED)
+        else registerReceiver(volumeReceiver, filter)
+        receiving = true
+        publish(Protection.PAUSED)
+        settingsJob = scope.launch {
+            store.data.collect {
+                settings = it
+                if (!running()) leaveYouTube()
+                else {
+                    if (!it.enabled(Option.MUTE) || !it.enabled(Option.RESTORE)) audio.restore()
+                    inspect()
+                }
+                updateNotification(protection.value)
+            }
+        }
+    }
+
+    private fun running() = settings?.let { it.enabled(Option.ENABLED) && it.enabled(Option.BACKGROUND) } == true
+
+    override fun onAccessibilityEvent(event: AccessibilityEvent) {
+        if (!running()) return
+        val content = event.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
+        if (content && event.packageName?.toString() != YOUTUBE) return
+        if (!content) {
+            handler.removeCallbacks(scan)
+            inspect()
+        } else if (!handler.hasCallbacks(scan)) {
+            handler.postDelayed(scan, 120)
+        }
+    }
+
+    private fun inspect() {
+        try {
+            inspectActiveWindow()
+        } catch (_: RuntimeException) {
+            leaveYouTube()
+        }
+    }
+
+    private fun inspectActiveWindow() {
+        if (!running()) return
+        val active = windows.firstOrNull { it.isActive && it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
+        if (active == null) {
+            leaveYouTube()
+            return
+        }
+        val root = active.root
+        if (root == null || root.packageName?.toString() != YOUTUBE || !root.isVisibleToUser) {
+            leaveYouTube()
+            return
+        }
+        val window = active.id
+        val snapshot = readPlayer(root)
+        val now = SystemClock.elapsedRealtime()
+        if (snapshot.skip == null && !snapshot.ad) {
+            if (session.inAd) {
+                val missing = firstMissingAt ?: now.also { firstMissingAt = it }
+                if (now - missing < 350) {
+                    if (!handler.hasCallbacks(scan)) handler.postDelayed(scan, 350 - (now - missing))
+                    return
+                }
+                if (snapshot.complete && snapshot.player && skipWindow == window &&
+                    skipRequestedAt?.let { now - it <= 2_500 } == true) increment(skipped)
+                finishAd()
+            }
+            if (snapshot.complete) blockedUntilClear = false
+            publish(Protection.YOUTUBE)
+            return
+        }
+        firstMissingAt = null
+        if (blockedUntilClear || session.expired(now)) {
+            blockedUntilClear = true
+            finishAd()
+            publish(Protection.YOUTUBE)
+            return
+        }
+        if (!session.inAd) handler.postDelayed(deadline, AdSession.MAX_SESSION_MS)
+        session.observeAd(now)
+        val current = settings ?: return
+        val skip = snapshot.skip
+        if (skip != null && session.canSkip && current.enabled(Option.SKIP) && attempts < 3 &&
+            (lastAttempt?.let { now - it >= 650 } ?: true)) {
+            lastAttempt = now
+            attempts++
+            val accepted = try { skip.node.refresh() && skip.node.isVisibleToUser && skip.node.isEnabled &&
+                skip.node.isClickable && skip.node.packageName?.toString() == YOUTUBE &&
+                skip.node.windowId == window &&
+                (if (skip.adaptive) AdRules.explicitSkip(labels(skip.node))
+                 else AdRules.skip(nodeId(skip.node), labels(skip.node))) &&
+                skip.node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+            } catch (_: RuntimeException) { false }
+            if (accepted) {
+                session.requestedSkip()
+                skipRequestedAt = now
+                skipWindow = window
+                if (!handler.hasCallbacks(scan)) handler.postDelayed(scan, 400)
+            }
+        }
+        if (session.canSkip && !session.muted && !override && current.enabled(Option.MUTE) &&
+            current.enabled(Option.RESTORE) && audio.mute() && session.recordMute()) increment(silenced)
+        publish(if (audio.pending && !override) Protection.MUTED else Protection.AD)
+    }
+
+    private data class SkipTarget(val node: AccessibilityNodeInfo, val adaptive: Boolean)
+    private data class Snapshot(
+        val skip: SkipTarget?, val ad: Boolean, val player: Boolean, val complete: Boolean
+    )
+    private data class ScanNode(val node: AccessibilityNodeInfo, val player: AccessibilityNodeInfo? = null)
+
+    private fun readPlayer(root: AccessibilityNodeInfo): Snapshot {
+        val pending = ArrayDeque<ScanNode>()
+        pending.add(ScanNode(root))
+        var budget = 480
+        var ad = false
+        var player = false
+        var truncated = false
+        var knownSkip: AccessibilityNodeInfo? = null
+        val adPlayers = mutableSetOf<AccessibilityNodeInfo>()
+        val adaptiveTargets = mutableListOf<ScanNode>()
+        while (pending.isNotEmpty() && budget-- > 0) {
+            val (node, parentPlayer) = pending.removeFirst()
+            if (!node.isVisibleToUser || node.packageName?.toString() != YOUTUBE) continue
+            val id = nodeId(node)
+            // Preserve the outer player boundary when its controls use nested player wrappers.
+            val currentPlayer = parentPlayer ?: node.takeIf { id != null && AdRules.player(id) }
+            player = player || currentPlayer != null
+            if (id != null && AdRules.mightBeMarker(id, currentPlayer != null) &&
+                AdRules.playerAdMarker(id, labels(node), currentPlayer != null)) {
+                ad = true
+                if (currentPlayer != null) adPlayers.add(currentPlayer)
+            }
+            if (node.isClickable && node.isEnabled && (AdRules.skipId(id) || currentPlayer != null)) {
+                val description = labels(node)
+                if (AdRules.skip(id, description)) knownSkip = node
+                else if (currentPlayer != null && AdRules.explicitSkip(description)) {
+                    adaptiveTargets.add(ScanNode(node, currentPlayer))
+                }
+            }
+            val children = node.childCount
+            val limit = minOf(children, budget - pending.size).coerceAtLeast(0)
+            if (limit < children) truncated = true
+            for (index in 0 until limit) {
+                val child = node.getChild(index)
+                if (child != null) pending.addLast(ScanNode(child, currentPlayer))
+                else truncated = true
+            }
+        }
+        val complete = !truncated && pending.isEmpty()
+        val skip = knownSkip?.let { SkipTarget(it, false) } ?: adaptiveTargets.firstOrNull()?.let { candidate ->
+            if (complete && AdRules.adaptiveSkip(
+                    labels(candidate.node), candidate.player in adPlayers, adaptiveTargets.size == 1
+                )) {
+                SkipTarget(candidate.node, true)
+            } else null
+        }
+        return Snapshot(skip, ad, player, complete)
+    }
+
+    private fun nodeId(node: AccessibilityNodeInfo) = node.viewIdResourceName
+        ?.takeIf { it.startsWith("$YOUTUBE:id/") }?.substringAfter('/')
+    private fun labels(node: AccessibilityNodeInfo) = listOfNotNull(node.text, node.contentDescription)
+        .map(CharSequence::toString).filter(String::isNotBlank)
+
+    private fun observeVolume() {
+        if (audio.releaseIfChanged()) {
+            override = true
+            if (session.inAd) publish(Protection.AD)
+        }
+    }
+
+    private fun increment(key: Preferences.Key<Long>) {
+        if (settings?.enabled(Option.STATS) != true) return
+        scope.launch {
+            store.edit { if (it.enabled(Option.STATS)) it[key] = (it[key] ?: 0L) + 1 }
+        }
+    }
+
+    private fun finishAd() {
+        handler.removeCallbacks(deadline)
+        audio.restore()
+        session.clear()
+        override = false
+        firstMissingAt = null
+        skipRequestedAt = null
+        lastAttempt = null
+        attempts = 0
+        skipWindow = -1
+    }
+
+    private fun leaveYouTube() {
+        handler.removeCallbacks(scan)
+        finishAd()
+        blockedUntilClear = false
+        publish(if (running()) Protection.WAITING else Protection.PAUSED)
+    }
+
+    private fun publish(state: Protection) {
+        if (protection.value == state) return
+        protection.value = state
+        updateNotification(state)
+    }
+
+    private fun updateNotification(state: Protection) {
+        if (!running() || settings?.enabled(Option.NOTIFY) != true || state == Protection.DISCONNECTED ||
+            (Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)) {
+            notifications.cancel(1)
+            return
+        }
+        notifications.createNotificationChannel(NotificationChannel("status", "Schutzstatus", NotificationManager.IMPORTANCE_LOW))
+        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        try {
+            notifications.notify(1, Notification.Builder(this, "status").setSmallIcon(R.drawable.shield)
+                .setContentTitle("AdFree Assist").setContentText(state.label)
+                .setContentIntent(open).setOnlyAlertOnce(true).setOngoing(true).build())
+        } catch (_: SecurityException) {
+            // The notification permission can change after the check.
+        }
+    }
+
+    override fun onInterrupt() = leaveYouTube()
+    override fun onUnbind(intent: Intent?): Boolean {
+        disconnect()
+        return super.onUnbind(intent)
+    }
+    override fun onDestroy() {
+        disconnect()
+        scope.cancel()
+        super.onDestroy()
+    }
+    private fun disconnect() {
+        handler.removeCallbacksAndMessages(null)
+        settingsJob?.cancel()
+        settingsJob = null
+        finishAd()
+        if (receiving) unregisterReceiver(volumeReceiver)
+        receiving = false
+        settings = null
+        publish(Protection.DISCONNECTED)
+    }
+}
+
+internal val Protection.label: String get() = when (this) {
+    Protection.DISCONNECTED -> "Bedienungshilfe getrennt"
+    Protection.PAUSED -> "Schutz pausiert"
+    Protection.WAITING -> "Bereit für YouTube"
+    Protection.YOUTUBE -> "YouTube im Vordergrund"
+    Protection.AD -> "Werbung erkannt"
+    Protection.MUTED -> "Werbung stummgeschaltet"
+}
