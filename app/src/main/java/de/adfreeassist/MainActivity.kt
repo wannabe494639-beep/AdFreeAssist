@@ -36,7 +36,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -82,7 +81,7 @@ class MainActivity : ComponentActivity() {
                 primary = Color(0xFF174E9E), background = Color(0xFFF5F8FE),
                 surface = Color(0xFFFFFFFF), surfaceVariant = Color(0xFFE7EEF9)
             )
-            CompositionLocalProvider(LocalContext provides localized, LocalResources provides localized.resources) {
+            CompositionLocalProvider(LocalContext provides localized) {
                 MaterialTheme(colorScheme = colors) {
                     val current = preferences
                     if (current == null) {
