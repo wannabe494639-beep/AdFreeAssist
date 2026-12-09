@@ -1,0 +1,20 @@
+name: Publish v1.1 APK
+on:
+  push:
+    branches: [downloads]
+    paths: [AdFreeAssist-1.1-debug.apk, .github/workflows/publish-apk.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v1.1 > /dev/null 2>&1; then
+            gh release upload v1.1 AdFreeAssist-1.1-debug.apk
+          else
+            gh release create v1.1 AdFreeAssist-1.1-debug.apk --verify-tag --title 'AdFree Assist v1.1' --notes 'Installierbare Debug-APK für Android 10 und neuer. Nach der Installation den Einrichtungsassistenten öffnen.'
+          fi
