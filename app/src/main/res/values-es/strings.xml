@@ -90,4 +90,6 @@
     <string name="ad_skip_available">Se detectó un botón para omitir. Se está comprobando la pulsación.</string>
     <string name="ad_click_accepted">Android aceptó la pulsación del botón para omitir.</string>
     <string name="ad_click_failed">Se detectó un botón para omitir. Android no aceptó la pulsación tras varios intentos.</string>
+    <string name="protection_starting">Esperando al servicio de accesibilidad</string>
+    <string name="protection_save_failed">No se pudo guardar el ajuste de protección. Inténtalo de nuevo.</string>
 </resources>

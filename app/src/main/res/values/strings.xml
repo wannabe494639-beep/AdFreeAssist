@@ -90,4 +90,6 @@
     <string name="ad_skip_available">Skip button detected. The app is checking the click.</string>
     <string name="ad_click_accepted">Android accepted the click on the skip button.</string>
     <string name="ad_click_failed">Skip button detected. Android did not accept the click after several attempts.</string>
+    <string name="protection_starting">Waiting for accessibility service</string>
+    <string name="protection_save_failed">Could not save the protection setting. Try again.</string>
 </resources>

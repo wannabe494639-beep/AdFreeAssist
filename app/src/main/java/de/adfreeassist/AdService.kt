@@ -22,8 +22,20 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 internal enum class Protection { DISCONNECTED, PAUSED, WAITING, YOUTUBE, AD, MUTED }
+internal enum class Activation { OFF, STARTING, ON, PERMISSION_REQUIRED }
+
+internal fun activationStatus(requested: Boolean, allowed: Boolean, state: Protection): Activation = when {
+    !requested -> Activation.OFF
+    !allowed -> Activation.PERMISSION_REQUIRED
+    state == Protection.DISCONNECTED || state == Protection.PAUSED -> Activation.STARTING
+    else -> Activation.ON
+}
+
 internal val protection = MutableStateFlow(Protection.DISCONNECTED)
 internal val lastAdAction = MutableStateFlow<AdAction?>(null)
 internal val audioIssue = MutableStateFlow(false)
@@ -70,21 +82,22 @@ class AdService : AccessibilityService() {
         receiving = true
         publish(Protection.PAUSED)
         settingsJob = scope.launch {
-            store.data.collect {
-                settings = it
-                if (!running()) {
-                    lastAdAction.value = null
-                    leaveYouTube()
-                } else {
-                    if (!it.enabled(Option.MUTE) || !it.enabled(Option.RESTORE)) audio.restore()
-                    inspect()
+            store.data.combine(protectionChange.map { it?.enabled }.distinctUntilChanged()) { prefs, _ -> prefs }
+                .collect {
+                    settings = it
+                    if (!running()) {
+                        lastAdAction.value = null
+                        leaveYouTube()
+                    } else {
+                        if (!it.enabled(Option.MUTE) || !it.enabled(Option.RESTORE)) audio.restore()
+                        inspect()
+                    }
+                    updateNotification(protection.value)
                 }
-                updateNotification(protection.value)
-            }
         }
     }
 
-    private fun running() = settings?.protectionEnabled == true
+    private fun running() = settings?.let { effectiveProtection(it.protectionEnabled, protectionChange.value) } == true
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         if (!running()) return

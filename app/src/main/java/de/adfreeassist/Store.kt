@@ -3,6 +3,12 @@ package de.adfreeassist
 import android.content.Context
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
+import java.io.IOException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 
 internal val Context.store by preferencesDataStore("adfree")
 internal enum class Option(val labelRes: Int, val default: Boolean) {
@@ -28,3 +34,27 @@ internal fun MutablePreferences.setProtection(enabled: Boolean) {
 }
 internal val skipped = longPreferencesKey("skipped")
 internal val silenced = longPreferencesKey("silenced")
+
+internal data class ProtectionChange(val enabled: Boolean, val saving: Boolean)
+internal val protectionChange = MutableStateFlow<ProtectionChange?>(null)
+internal val protectionSaveFailed = MutableStateFlow(false)
+private val protectionScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+internal fun Context.changeProtection(enabled: Boolean) {
+    val previous = protectionChange.value
+    if (previous?.saving == true) return
+    protectionSaveFailed.value = false
+    protectionChange.value = ProtectionChange(enabled, saving = true)
+    val dataStore = applicationContext.store
+    protectionScope.launch {
+        try {
+            dataStore.edit { it.setProtection(enabled) }
+            protectionChange.value = ProtectionChange(enabled, saving = false)
+        } catch (_: IOException) {
+            protectionChange.value = previous
+            protectionSaveFailed.value = true
+        }
+    }
+}
+
+internal fun effectiveProtection(saved: Boolean, change: ProtectionChange?) = change?.enabled ?: saved

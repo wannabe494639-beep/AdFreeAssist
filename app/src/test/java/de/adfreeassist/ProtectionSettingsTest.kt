@@ -21,6 +21,20 @@ class ProtectionSettingsTest {
         assertFalse(prefs.protectionEnabled)
     }
 
+    @Test fun toggleRequestTakesEffectBeforePreferencesAreSaved() {
+        assertFalse(effectiveProtection(true, ProtectionChange(enabled = false, saving = true)))
+        assertTrue(effectiveProtection(false, ProtectionChange(enabled = true, saving = true)))
+        assertTrue(effectiveProtection(true, null))
+    }
+
+    @Test fun homeShowsActiveOnlyWithPermissionAndARunningService() {
+        assertEquals(Activation.OFF, activationStatus(false, true, Protection.AD))
+        assertEquals(Activation.PERMISSION_REQUIRED, activationStatus(true, false, Protection.WAITING))
+        assertEquals(Activation.STARTING, activationStatus(true, true, Protection.DISCONNECTED))
+        assertEquals(Activation.STARTING, activationStatus(true, true, Protection.PAUSED))
+        assertEquals(Activation.ON, activationStatus(true, true, Protection.WAITING))
+    }
+
     @Test fun previousActiveConfigurationRemainsActive() {
         val prefs = mutablePreferencesOf(Option.ENABLED.key to true)
         assertTrue(prefs.protectionEnabled)

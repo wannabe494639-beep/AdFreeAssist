@@ -97,13 +97,10 @@ class MainActivity : ComponentActivity() {
                                 checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
                             ) {
                                 requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else if (option == Option.ENABLED) {
+                                changeProtection(value)
                             } else {
-                                scope.launch {
-                                    store.edit {
-                                        if (option == Option.ENABLED) it.setProtection(value)
-                                        else it[option.key] = value
-                                    }
-                                }
+                                scope.launch { store.edit { it[option.key] = value } }
                             }
                         }
                         var page by rememberSaveable { mutableStateOf("home") }
@@ -224,19 +221,34 @@ class MainActivity : ComponentActivity() {
         set: (Option, Boolean) -> Unit, navigate: (String) -> Unit
     ) {
         Brand()
-        val running = state in setOf(Protection.WAITING, Protection.YOUTUBE, Protection.AD, Protection.MUTED)
+        val change by protectionChange.collectAsState()
+        val saveFailed by protectionSaveFailed.collectAsState()
+        val enabled = effectiveProtection(prefs.protectionEnabled, change)
+        val saving = change?.saving == true
+        val activation = activationStatus(enabled, allowed, state)
         val statusColor by animateColorAsState(
-            if (running) if (dark) Color(0xFF8EE6B4) else Color(0xFF126235)
-            else MaterialTheme.colorScheme.onSurfaceVariant, label = "protectionStatus"
+            when (activation) {
+                Activation.ON -> if (dark) Color(0xFF8EE6B4) else Color(0xFF126235)
+                Activation.OFF -> MaterialTheme.colorScheme.error
+                else -> MaterialTheme.colorScheme.onSurfaceVariant
+            }, label = "protectionStatus"
         )
         Section(stringResource(R.string.protection_title)) {
-            val enabled = prefs.protectionEnabled
-            Text(stringResource(state.labelRes), color = statusColor, style = MaterialTheme.typography.titleLarge)
+            val status = stringResource(when (activation) {
+                Activation.ON -> R.string.protection_on
+                Activation.OFF -> R.string.protection_off
+                Activation.STARTING -> R.string.protection_starting
+                Activation.PERMISSION_REQUIRED -> R.string.access_missing
+            })
+            Text(status, color = statusColor, style = MaterialTheme.typography.headlineSmall)
+            if (activation == Activation.ON) Text(stringResource(state.labelRes))
+            if (saveFailed) Text(stringResource(R.string.protection_save_failed), color = MaterialTheme.colorScheme.error)
             if (!allowed) AccessibilityHelp()
             else if (prefs.buttonStyle == ProtectionButtonStyle.POWER) {
-                PowerControl(enabled) { set(Option.ENABLED, !enabled) }
+                PowerControl(enabled, activation, saving) { set(Option.ENABLED, !enabled) }
             } else Button(
                 onClick = { set(Option.ENABLED, !enabled) },
+                enabled = !saving,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
                 colors = if (enabled) ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.secondaryContainer,
@@ -249,7 +261,7 @@ class MainActivity : ComponentActivity() {
                     style = MaterialTheme.typography.titleMedium)
             }
         }
-        if (state == Protection.WAITING) {
+        if (activation == Activation.ON && state == Protection.WAITING) {
             if (youtubeInstalled) Button(onClick = { openYouTube() }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.open_youtube))
             }
@@ -422,9 +434,15 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@Composable private fun PowerControl(enabled: Boolean, onClick: () -> Unit) {
+@Composable private fun PowerControl(
+    enabled: Boolean, activation: Activation, saving: Boolean, onClick: () -> Unit
+) {
     val glow by animateColorAsState(
-        Color(powerGlowColor(enabled)), tween(240), label = "powerGlow"
+        when (activation) {
+            Activation.ON -> Color(powerGlowColor(true))
+            Activation.OFF -> Color(powerGlowColor(false))
+            else -> Color(0xFFFFC670)
+        }, tween(240), label = "powerGlow"
     )
     val action = stringResource(if (enabled) R.string.protection_off_action else R.string.protection_on_action)
     val halo = remember { Animatable(0.28f) }
@@ -446,6 +464,7 @@ class MainActivity : ComponentActivity() {
                     tap++
                     onClick()
                 },
+                enabled = !saving,
                 modifier = Modifier.size(110.dp),
                 shape = CircleShape,
                 border = BorderStroke(2.dp, glow),
@@ -455,8 +474,6 @@ class MainActivity : ComponentActivity() {
                 Icon(painterResource(R.drawable.power), contentDescription = action, modifier = Modifier.size(46.dp))
             }
         }
-        Text(stringResource(if (enabled) R.string.protection_on else R.string.protection_off),
-            style = MaterialTheme.typography.titleMedium)
         Text(action, style = MaterialTheme.typography.bodySmall)
     }
 }

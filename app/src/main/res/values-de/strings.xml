@@ -90,4 +90,6 @@
     <string name="ad_skip_available">Überspringen-Knopf erkannt. Der Klick wird geprüft.</string>
     <string name="ad_click_accepted">Android hat den Klick auf „Überspringen“ angenommen.</string>
     <string name="ad_click_failed">Überspringen-Knopf erkannt. Android hat den Klick nach mehreren Versuchen nicht angenommen.</string>
+    <string name="protection_starting">Wartet auf den Android-Dienst</string>
+    <string name="protection_save_failed">Die Schutzeinstellung konnte nicht gespeichert werden. Versuche es erneut.</string>
 </resources>
