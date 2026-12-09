@@ -83,4 +83,11 @@
     <string name="button_classic">Clásico</string>
     <string name="button_power">Botón de encendido redondo</string>
     <string name="service_description">Detecta controles de anuncios en la aplicación oficial de YouTube y puede pulsar el botón para omitirlos. Los cambios de audio son opcionales. Todos los datos se quedan en este dispositivo.</string>
+    <string name="open_youtube">Abrir YouTube</string>
+    <string name="youtube_restart_help">Si YouTube no se detecta al volver, ciérralo desde la vista de aplicaciones recientes y ábrelo de nuevo.</string>
+    <string name="last_ad_check">Última comprobación de anuncios</string>
+    <string name="ad_no_skip">Anuncio detectado. No se encontró un botón disponible para omitirlo.</string>
+    <string name="ad_skip_available">Se detectó un botón para omitir. Se está comprobando la pulsación.</string>
+    <string name="ad_click_accepted">Android aceptó la pulsación del botón para omitir.</string>
+    <string name="ad_click_failed">Se detectó un botón para omitir. Android no aceptó la pulsación tras varios intentos.</string>
 </resources>

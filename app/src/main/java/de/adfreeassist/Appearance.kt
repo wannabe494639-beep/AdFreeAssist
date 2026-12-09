@@ -40,3 +40,6 @@ internal fun localizedContext(context: Context, language: AppLanguage): Context 
     config.setLocales(LocaleList(Locale.forLanguageTag(tag)))
     return context.createConfigurationContext(config)
 }
+
+internal fun powerGlowColor(enabled: Boolean): Long =
+    if (enabled) 0xFF53EC9A else 0xFFFF6578

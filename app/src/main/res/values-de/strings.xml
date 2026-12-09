@@ -83,4 +83,11 @@
     <string name="button_classic">Klassisch</string>
     <string name="button_power">Runder Power-Knopf</string>
     <string name="service_description">Erkennt Werbeelemente in der offiziellen YouTube-App und kann deren Überspringen-Schaltfläche betätigen. Audioänderungen sind optional. Alle Daten bleiben lokal.</string>
+    <string name="open_youtube">YouTube öffnen</string>
+    <string name="youtube_restart_help">Falls YouTube beim Wechsel nicht erkannt wird, schließe YouTube über die Übersicht der zuletzt geöffneten Apps und öffne es erneut.</string>
+    <string name="last_ad_check">Letzte Anzeigenprüfung</string>
+    <string name="ad_no_skip">Werbung erkannt. Kein verfügbarer Überspringen-Knopf erkannt.</string>
+    <string name="ad_skip_available">Überspringen-Knopf erkannt. Der Klick wird geprüft.</string>
+    <string name="ad_click_accepted">Android hat den Klick auf „Überspringen“ angenommen.</string>
+    <string name="ad_click_failed">Überspringen-Knopf erkannt. Android hat den Klick nach mehreren Versuchen nicht angenommen.</string>
 </resources>

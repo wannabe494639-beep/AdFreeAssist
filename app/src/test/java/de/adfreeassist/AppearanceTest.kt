@@ -5,6 +5,11 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class AppearanceTest {
+    @Test fun powerColorsDistinguishEnabledAndDisabled() {
+        assertEquals(0xFF53EC9A, powerGlowColor(true))
+        assertEquals(0xFFFF6578, powerGlowColor(false))
+    }
+
     @Test fun oldAndUnknownValuesUseSafeDefaults() {
         val prefs = mutablePreferencesOf(themeKey to "UNKNOWN", languageKey to "xx", buttonStyleKey to "UNKNOWN")
         assertEquals(ThemeMode.SYSTEM, prefs.themeMode)

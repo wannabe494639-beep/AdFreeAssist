@@ -76,6 +76,20 @@ class AdRulesTest {
         assertFalse(session.canSkip)
     }
 
+    @Test fun detectedAdWithoutSkipButtonHasItsOwnDiagnosticState() {
+        assertEquals(AdAction.NO_SKIP_CONTROL, observedAdAction(false, false, 0))
+        assertEquals(AdAction.SKIP_AVAILABLE, observedAdAction(true, false, 1))
+        assertEquals(AdAction.CLICK_NOT_ACCEPTED, observedAdAction(true, false, 3))
+        assertEquals(AdAction.CLICK_ACCEPTED, observedAdAction(false, true, 1))
+    }
+
+    @Test fun failedClicksWaitAndStopAfterThreeAttempts() {
+        assertEquals(0L, skipRetryDelay(0, 650))
+        assertEquals(550L, skipRetryDelay(1, 100))
+        assertEquals(0L, skipRetryDelay(2, 650))
+        assertNull(skipRetryDelay(3, 10_000))
+    }
+
     @Test fun clearPlayerRestoresAudioImmediately() {
         assertEquals(0L, adEndWaitMs(complete = true, player = true, missingMs = 0))
     }

@@ -83,4 +83,11 @@
     <string name="button_classic">Classic</string>
     <string name="button_power">Round power button</string>
     <string name="service_description">Detects ad controls in the official YouTube app and can press the skip ad button. Audio changes are optional. All data stays on this device.</string>
+    <string name="open_youtube">Open YouTube</string>
+    <string name="youtube_restart_help">If YouTube is not detected when you switch back, close it from Recent apps and open it again.</string>
+    <string name="last_ad_check">Last ad check</string>
+    <string name="ad_no_skip">Ad detected. No available skip button was detected.</string>
+    <string name="ad_skip_available">Skip button detected. The app is checking the click.</string>
+    <string name="ad_click_accepted">Android accepted the click on the skip button.</string>
+    <string name="ad_click_failed">Skip button detected. Android did not accept the click after several attempts.</string>
 </resources>

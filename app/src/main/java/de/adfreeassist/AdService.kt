@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 internal enum class Protection { DISCONNECTED, PAUSED, WAITING, YOUTUBE, AD, MUTED }
 internal val protection = MutableStateFlow(Protection.DISCONNECTED)
+internal val lastAdAction = MutableStateFlow<AdAction?>(null)
 internal val audioIssue = MutableStateFlow(false)
 
 class AdService : AccessibilityService() {
@@ -71,8 +72,10 @@ class AdService : AccessibilityService() {
         settingsJob = scope.launch {
             store.data.collect {
                 settings = it
-                if (!running()) leaveYouTube()
-                else {
+                if (!running()) {
+                    lastAdAction.value = null
+                    leaveYouTube()
+                } else {
                     if (!it.enabled(Option.MUTE) || !it.enabled(Option.RESTORE)) audio.restore()
                     inspect()
                 }
@@ -110,16 +113,13 @@ class AdService : AccessibilityService() {
     private fun inspectActiveWindow() {
         if (!running()) return
         val active = windows.firstOrNull { it.isActive && it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
-        if (active == null) {
-            leaveYouTube()
-            return
-        }
-        val root = active.root
+        // Some window transitions expose the active root before the window list is populated.
+        val root = active?.root ?: rootInActiveWindow
         if (root == null || root.packageName?.toString() != YOUTUBE || !root.isVisibleToUser) {
             leaveYouTube()
             return
         }
-        val window = active.id
+        val window = root.windowId
         val snapshot = readPlayer(root)
         val now = SystemClock.elapsedRealtime()
         if (snapshot.skip == null && !snapshot.ad) {
@@ -161,28 +161,37 @@ class AdService : AccessibilityService() {
         }
         val current = settings ?: return
         val skip = snapshot.skip
-        if (skip != null && session.canSkip && attempts < 3 &&
-            (lastAttempt?.let { now - it >= 650 } ?: true)) {
-            lastAttempt = now
-            attempts++
-            val accepted = try { skip.node.refresh() && skip.node.isVisibleToUser && skip.node.isEnabled &&
-                skip.node.isClickable && skip.node.packageName?.toString() == YOUTUBE &&
-                skip.node.windowId == window &&
-                (if (skip.adaptive) AdRules.explicitSkip(labels(skip.node))
-                 else AdRules.skip(nodeId(skip.node), labels(skip.node))) &&
-                skip.node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-            } catch (_: RuntimeException) { false }
-            if (accepted) {
-                session.requestedSkip()
-                skipRequestedAt = now
-                skipWindow = window
-                if (!handler.hasCallbacks(scan)) handler.postDelayed(scan, 80)
+        if (skip != null && session.canSkip) {
+            val wait = skipRetryDelay(attempts, lastAttempt?.let { now - it } ?: SKIP_RETRY_MS)
+            if (wait == 0L) {
+                lastAttempt = now
+                attempts++
+                if (clickSkip(skip, window)) {
+                    session.requestedSkip()
+                    skipRequestedAt = now
+                    skipWindow = window
+                    if (!handler.hasCallbacks(scan)) handler.postDelayed(scan, 80)
+                } else if (attempts < MAX_SKIP_ATTEMPTS && !handler.hasCallbacks(scan)) {
+                    handler.postDelayed(scan, SKIP_RETRY_MS)
+                }
+            } else if (wait != null && !handler.hasCallbacks(scan)) {
+                handler.postDelayed(scan, wait)
             }
         }
+        lastAdAction.value = observedAdAction(skip != null, skipRequestedAt != null, attempts)
         if (session.canSkip && !session.muted && !override && current.enabled(Option.MUTE) &&
             current.enabled(Option.RESTORE) && audio.mute() && session.recordMute()) increment(silenced)
         publish(if (audio.pending && !override) Protection.MUTED else Protection.AD)
     }
+
+    private fun clickSkip(target: SkipTarget, window: Int): Boolean = try {
+        val node = target.node
+        node.refresh() && node.isVisibleToUser && node.isEnabled && node.isClickable &&
+            node.packageName?.toString() == YOUTUBE && node.windowId == window &&
+            (if (target.adaptive) AdRules.explicitSkip(labels(node))
+             else AdRules.skip(nodeId(node), labels(node))) &&
+            node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+    } catch (_: RuntimeException) { false }
 
     private data class SkipTarget(val node: AccessibilityNodeInfo, val adaptive: Boolean)
     private data class Snapshot(
@@ -328,6 +337,7 @@ class AdService : AccessibilityService() {
         if (receiving) unregisterReceiver(volumeReceiver)
         receiving = false
         settings = null
+        lastAdAction.value = null
         publish(Protection.DISCONNECTED)
     }
 }

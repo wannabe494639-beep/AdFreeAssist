@@ -17,6 +17,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.BorderStroke
@@ -32,6 +34,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
@@ -48,6 +51,7 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private var selectedLanguage = AppLanguage.SYSTEM
+    private var youtubeInstalled by mutableStateOf(false)
     private var allowed by mutableStateOf(false)
     private var batteryExempt by mutableStateOf(false)
     private val requestNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -150,6 +154,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        youtubeInstalled = packageManager.getLaunchIntentForPackage(YOUTUBE) != null
         val manager = getSystemService(AccessibilityManager::class.java)
         val component = ComponentName(this, AdService::class.java)
         allowed = manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
@@ -244,6 +249,12 @@ class MainActivity : ComponentActivity() {
                     style = MaterialTheme.typography.titleMedium)
             }
         }
+        if (state == Protection.WAITING) {
+            if (youtubeInstalled) Button(onClick = { openYouTube() }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.open_youtube))
+            }
+            Text(stringResource(R.string.youtube_restart_help), style = MaterialTheme.typography.bodySmall)
+        }
         Text(stringResource(R.string.statistics), style = MaterialTheme.typography.titleLarge)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Metric(stringResource(R.string.skipped), (prefs[skipped] ?: 0L).toString(), Modifier.weight(1f))
@@ -312,11 +323,28 @@ class MainActivity : ComponentActivity() {
         )
     }
 
+    private fun openYouTube() {
+        val intent = packageManager.getLaunchIntentForPackage(YOUTUBE) ?: return
+        runCatching { startActivity(intent) }
+    }
+
     @Composable private fun Diagnostics(state: Protection, warning: Boolean) {
+        val action by lastAdAction.collectAsState()
         Section(stringResource(R.string.service)) {
             Text(stringResource(state.labelRes))
             Text(if (allowed) stringResource(R.string.access_granted) else stringResource(R.string.access_missing))
             if (!allowed) AccessibilityHelp()
+            if (state != Protection.DISCONNECTED && state != Protection.PAUSED) {
+                action?.let {
+                    Text(stringResource(R.string.last_ad_check), style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(when (it) {
+                        AdAction.NO_SKIP_CONTROL -> R.string.ad_no_skip
+                        AdAction.SKIP_AVAILABLE -> R.string.ad_skip_available
+                        AdAction.CLICK_ACCEPTED -> R.string.ad_click_accepted
+                        AdAction.CLICK_NOT_ACCEPTED -> R.string.ad_click_failed
+                    }))
+                }
+            }
             if (warning) Text(stringResource(R.string.volume_warning))
         }
         BatteryPanel()
@@ -396,17 +424,28 @@ class MainActivity : ComponentActivity() {
 
 @Composable private fun PowerControl(enabled: Boolean, onClick: () -> Unit) {
     val glow by animateColorAsState(
-        if (enabled) Color(0xFF53EC9A) else Color(0xFFFF6578), label = "powerGlow"
+        Color(powerGlowColor(enabled)), tween(240), label = "powerGlow"
     )
     val action = stringResource(if (enabled) R.string.protection_off_action else R.string.protection_on_action)
+    val halo = remember { Animatable(0.28f) }
+    var tap by remember { mutableIntStateOf(0) }
+    LaunchedEffect(tap) {
+        if (tap != 0 && (coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f) > 0f) {
+            halo.animateTo(0.62f, tween(120))
+            halo.animateTo(0.28f, tween(440))
+        }
+    }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier.size(156.dp)
-                .background(Brush.radialGradient(listOf(glow.copy(alpha = 0.46f), Color.Transparent)), CircleShape),
+                .background(Brush.radialGradient(listOf(glow.copy(alpha = halo.value), Color.Transparent)), CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Button(
-                onClick = onClick,
+                onClick = {
+                    tap++
+                    onClick()
+                },
                 modifier = Modifier.size(110.dp),
                 shape = CircleShape,
                 border = BorderStroke(2.dp, glow),

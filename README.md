@@ -49,8 +49,14 @@ Android Studio mit JDK 17 oder 21 und installiertem Android SDK 36 verwenden. In
 
 Der Gradle Wrapper lädt Gradle 8.11.1 mit hinterlegter SHA-256-Prüfsumme. Die Debug-APK liegt unter `app/build/outputs/apk/debug/app-debug.apk` und wird in GitHub Actions als Artefakt abgelegt. Die Debug-Signatur dient der lokalen Installation. Für eine öffentliche Veröffentlichung wird eine eigene Release-Signatur benötigt.
 
-Der Projektbuild wurde mit JDK 17 und Android SDK 36 ausgeführt. Siebzehn Unit-Tests prüfen die deutschen, englischen und spanischen Erkennungsregeln, die Abgrenzung von normaler Videonavigation, umbenannte Anzeigenhinweise, mehrdeutige Schaltflächen, die Sitzungsgrenzen und den Lautstärkevergleich. Praxistests mit echter YouTube-Werbung sowie Messungen von RAM, CPU und Akku stehen aus.
+Der Projektbuild wurde mit JDK 17 und Android SDK 36 ausgeführt. Zwanzig Unit-Tests prüfen die deutschen, englischen und spanischen Erkennungsregeln, die Abgrenzung von normaler Videonavigation, umbenannte Anzeigenhinweise, mehrdeutige Schaltflächen, die Sitzungsgrenzen und den Lautstärkevergleich. Praxistests mit echter YouTube-Werbung sowie Messungen von RAM, CPU und Akku stehen aus.
 
 Für einen Gerätetest YouTube auf Deutsch und Englisch mit überspringbarer und nicht überspringbarer Werbung prüfen. Dabei zwischen Hochformat, Querformat und Vollbild wechseln. Während der Stummschaltung die Medienlautstärke manuell ändern, YouTube verlassen, den Bildschirm sperren und den Dienst deaktivieren. Auf HyperOS zusätzlich nach einem Neustart den Verbindungsstatus kontrollieren.
 
 [Datenschutzerklärung](DATENSCHUTZ.md) · [MIT-Lizenz](LICENSE)
+
+### Prüfstand für v1.7
+
+Automatisiert geprüft werden die Grün- und Rotwerte des runden Knopfs, die gespeicherte Auswahl, die Werbeerkennung, aufeinanderfolgende Spots mit sichtbarer Werbenummer und die Diagnose für Anzeigen ohne verfügbaren Überspringen-Knopf. Nach einem abgelehnten Klick prüft der Dienst den Button erneut, bis maximal drei Versuche erreicht sind. Einen von Android angenommenen Klick wiederholt er im selben erkannten Spot nicht.
+
+Auf einem Android-Gerät mit der offiziellen YouTube-App sind echte Werbung am Anfang, in der Mitte und am Ende, mehrere aufeinanderfolgende Spots, der Wechsel zu bereits geöffnetem YouTube und die sichtbare Animation bei aktivierten und ausgeschalteten Systemanimationen zu prüfen. Aus Unit-Tests folgt keine Aussage über die Erkennungsquote in YouTube.

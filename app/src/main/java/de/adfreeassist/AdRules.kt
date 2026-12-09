@@ -116,3 +116,18 @@ internal fun restorationVolume(original: Int, expected: Int, current: Int): Int?
 // A fully observed player can release audio immediately. Give an incomplete tree a brief retry.
 internal fun adEndWaitMs(complete: Boolean, player: Boolean, missingMs: Long): Long =
     if (complete && player) 0 else (120L - missingMs).coerceAtLeast(0)
+
+
+internal enum class AdAction { NO_SKIP_CONTROL, SKIP_AVAILABLE, CLICK_ACCEPTED, CLICK_NOT_ACCEPTED }
+
+internal fun observedAdAction(hasSkip: Boolean, clickAccepted: Boolean, attempts: Int): AdAction = when {
+    clickAccepted -> AdAction.CLICK_ACCEPTED
+    !hasSkip -> AdAction.NO_SKIP_CONTROL
+    attempts >= MAX_SKIP_ATTEMPTS -> AdAction.CLICK_NOT_ACCEPTED
+    else -> AdAction.SKIP_AVAILABLE
+}
+
+internal const val MAX_SKIP_ATTEMPTS = 3
+internal const val SKIP_RETRY_MS = 650L
+internal fun skipRetryDelay(attempts: Int, elapsedSinceAttempt: Long): Long? =
+    (SKIP_RETRY_MS - elapsedSinceAttempt).coerceAtLeast(0).takeIf { attempts < MAX_SKIP_ATTEMPTS }
