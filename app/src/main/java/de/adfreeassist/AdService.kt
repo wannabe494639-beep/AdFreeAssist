@@ -81,7 +81,7 @@ class AdService : AccessibilityService() {
         }
     }
 
-    private fun running() = settings?.let { it.enabled(Option.ENABLED) && it.enabled(Option.BACKGROUND) } == true
+    private fun running() = settings?.protectionEnabled == true
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         if (!running()) return
@@ -153,7 +153,7 @@ class AdService : AccessibilityService() {
         session.observeAd(now)
         val current = settings ?: return
         val skip = snapshot.skip
-        if (skip != null && session.canSkip && current.enabled(Option.SKIP) && attempts < 3 &&
+        if (skip != null && session.canSkip && attempts < 3 &&
             (lastAttempt?.let { now - it >= 650 } ?: true)) {
             lastAttempt = now
             attempts++

@@ -73,7 +73,12 @@ class MainActivity : ComponentActivity() {
                         ) {
                             requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
                         } else {
-                            scope.launch { store.edit { it[option.key] = value } }
+                            scope.launch {
+                                store.edit {
+                                    if (option == Option.ENABLED) it.setProtection(value)
+                                    else it[option.key] = value
+                                }
+                            }
                         }
                     }
                     var page by rememberSaveable { mutableStateOf("home") }
@@ -91,7 +96,7 @@ class MainActivity : ComponentActivity() {
                                             store.edit {
                                                 it[Option.MUTE.key] = muteAds
                                                 it[Option.SETUP.key] = true
-                                                it[Option.ENABLED.key] = true
+                                                it.setProtection(true)
                                             }
                                         }
                                     } else when (page) {
@@ -200,13 +205,15 @@ class MainActivity : ComponentActivity() {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(state.label, Modifier.weight(1f), color = statusColor, style = MaterialTheme.typography.titleLarge)
                 Switch(
-                    checked = prefs.enabled(Option.ENABLED),
+                    checked = prefs.protectionEnabled,
                     onCheckedChange = { set(Option.ENABLED, it) },
                     modifier = Modifier.semantics { contentDescription = "YouTube-Schutz" },
                     thumbContent = null
                 )
             }
             if (!allowed) AccessibilityHelp()
+            else Text("Schalte den Schutz hier ein. Erkannte Werbung wird automatisch übersprungen.",
+                style = MaterialTheme.typography.bodySmall)
         }
         Text("Lokale Statistiken", style = MaterialTheme.typography.titleLarge)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -224,17 +231,22 @@ class MainActivity : ComponentActivity() {
     @Composable private fun SettingsPanel(prefs: Preferences, set: (Option, Boolean) -> Unit, reset: () -> Unit) {
         var confirm by rememberSaveable { mutableStateOf(false) }
         Section("Werbung") {
-            Toggle(Option.SKIP, prefs, set)
             Toggle(Option.MUTE, prefs, set, prefs.enabled(Option.RESTORE))
             Toggle(Option.RESTORE, prefs, set)
             Text("Das automatische Stummschalten setzt die Wiederherstellung voraus. Die Medienlautstärke gilt systemweit.",
                 style = MaterialTheme.typography.bodySmall)
         }
         Section("Betrieb und Daten") {
-            Toggle(Option.BACKGROUND, prefs, set)
             Toggle(Option.NOTIFY, prefs, set)
             Toggle(Option.STATS, prefs, set)
             TextButton(onClick = { confirm = true }) { Text("Alle Statistiken zurücksetzen") }
+        }
+        Section("Wiedergabe außerhalb von YouTube") {
+            Text("Wenn YouTube Bild-in-Bild für dein Video anbietet, kannst du in den Android-Einstellungen Bild-in-Bild erlauben und in YouTube unter „Allgemein“ einschalten.")
+            Text("Ob Musik bei gesperrtem Bildschirm weiterläuft, entscheidet YouTube. Die Funktion ist in der Regel Teil von YouTube Premium.")
+            OutlinedButton(onClick = {
+                openSetting(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$YOUTUBE".toUri())
+            }) { Text("YouTube-App-Info öffnen") }
         }
         Section("Experimente") {
             Toggle(Option.EXPERIMENTS, prefs, set)
