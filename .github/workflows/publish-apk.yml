@@ -1,8 +1,8 @@
-name: Publish v1.3 APK
+name: Publish v1.4 APK
 on:
   push:
     branches: [downloads]
-    paths: [AdFreeAssist-1.3-debug.apk, .github/workflows/publish-apk.yml]
+    paths: [AdFreeAssist-1.4-debug.apk, .github/workflows/publish-apk.yml]
 permissions:
   contents: write
 jobs:
@@ -13,8 +13,8 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v1.3 > /dev/null 2>&1; then
-            gh release upload v1.3 AdFreeAssist-1.3-debug.apk
+          if gh release view v1.4 > /dev/null 2>&1; then
+            gh release upload v1.4 AdFreeAssist-1.4-debug.apk
           else
-            gh release create v1.3 AdFreeAssist-1.3-debug.apk --verify-tag --title 'AdFree Assist v1.3' --notes 'Installierbare Debug-APK ab Android 10. Geführte Hilfe für die Android-Meldung „App wurde Zugriff verweigert“.'
+            gh release create v1.4 AdFreeAssist-1.4-debug.apk --verify-tag --title 'AdFree Assist v1.4' --notes 'Installierbare Debug-APK ab Android 10. Ein Hauptschalter für automatisches Überspringen. Hinweise zu Bild-in-Bild und Hintergrundwiedergabe.'
           fi
