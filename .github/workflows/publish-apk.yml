@@ -1,8 +1,8 @@
-name: Publish v1.1 APK
+name: Publish v1.2 APK
 on:
   push:
     branches: [downloads]
-    paths: [AdFreeAssist-1.1-debug.apk, .github/workflows/publish-apk.yml]
+    paths: [AdFreeAssist-1.2-debug.apk, .github/workflows/publish-apk.yml]
 permissions:
   contents: write
 jobs:
@@ -13,8 +13,8 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v1.1 > /dev/null 2>&1; then
-            gh release upload v1.1 AdFreeAssist-1.1-debug.apk
+          if gh release view v1.2 > /dev/null 2>&1; then
+            gh release upload v1.2 AdFreeAssist-1.2-debug.apk
           else
-            gh release create v1.1 AdFreeAssist-1.1-debug.apk --verify-tag --title 'AdFree Assist v1.1' --notes 'Installierbare Debug-APK für Android 10 und neuer. Nach der Installation den Einrichtungsassistenten öffnen.'
+            gh release create v1.2 AdFreeAssist-1.2-debug.apk --verify-tag --title 'AdFree Assist v1.2' --notes 'Installierbare Debug-APK ab Android 10. Einfachere Einrichtung mit optionaler Werbestummschaltung. Schnellere Tonfreigabe nach erkannter Werbung.'
           fi
