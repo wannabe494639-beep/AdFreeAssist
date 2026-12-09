@@ -150,14 +150,7 @@ class MainActivity : ComponentActivity() {
             } else {
                 Text("Öffne die Bedienungshilfen. Tippe auf „AdFree Assist“, gegebenenfalls unter „Installierte Apps“, aktiviere den Dienst und kehre hierher zurück.")
                 Text("Die Freigabe erlaubt AdFree Assist, Werbeschaltflächen in YouTube zu erkennen und zu betätigen. Die Verarbeitung bleibt auf dem Gerät.")
-                OutlinedButton(onClick = { openSetting(Settings.ACTION_ACCESSIBILITY_SETTINGS) }) { Text("Android-Einstellungen öffnen") }
-                if (Build.VERSION.SDK_INT >= 33) {
-                    Text("Falls Android „Eingeschränkte Einstellung“ anzeigt, öffne die App-Info. Dort findest du je nach Gerät im Menü „Eingeschränkte Einstellungen zulassen“.",
-                        style = MaterialTheme.typography.bodySmall)
-                    TextButton(onClick = { openSetting(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$packageName".toUri()) }) {
-                        Text("App-Info öffnen")
-                    }
-                }
+                AccessibilityHelp()
             }
         }
         Section("2. Ton auswählen") {
@@ -170,6 +163,26 @@ class MainActivity : ComponentActivity() {
         }
         Button(onClick = { finish(muteAds) }, enabled = allowed, modifier = Modifier.fillMaxWidth()) {
             Text("Schutz aktivieren")
+        }
+    }
+
+    @Composable private fun AccessibilityHelp() {
+        var showHelp by rememberSaveable { mutableStateOf(false) }
+        if (showHelp) {
+            Text("App wurde Zugriff verweigert", style = MaterialTheme.typography.titleMedium)
+            Text("1. Öffne unten die App-Info. Tippe oben rechts auf ⋮ und dann auf „Eingeschränkte Einstellungen zulassen“. Bestätige die Android-Abfrage.")
+            OutlinedButton(onClick = {
+                openSetting(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$packageName".toUri())
+            }) { Text("1. App-Info öffnen") }
+            Text("2. Kehre hierher zurück. Öffne die Bedienungshilfen und schalte AdFree Assist unter „Heruntergeladene Apps“ ein. Kehre danach wieder hierher zurück.")
+            Text("Fehlt der Menüpunkt in der App-Info? Versuche zuerst, AdFree Assist in den Bedienungshilfen einzuschalten. Schließe die Android-Meldung und öffne die App-Info erneut.",
+                style = MaterialTheme.typography.bodySmall)
+        }
+        OutlinedButton(onClick = { openSetting(Settings.ACTION_ACCESSIBILITY_SETTINGS) }) {
+            Text(if (showHelp) "2. Bedienungshilfen öffnen" else "Bedienungshilfen öffnen")
+        }
+        if (Build.VERSION.SDK_INT >= 33 && !showHelp) {
+            TextButton(onClick = { showHelp = true }) { Text("Zugriff verweigert?") }
         }
     }
 
@@ -193,9 +206,7 @@ class MainActivity : ComponentActivity() {
                     thumbContent = null
                 )
             }
-            if (!allowed) OutlinedButton(onClick = { openSetting(Settings.ACTION_ACCESSIBILITY_SETTINGS) }) {
-                Text("Bedienungshilfen öffnen")
-            }
+            if (!allowed) AccessibilityHelp()
         }
         Text("Lokale Statistiken", style = MaterialTheme.typography.titleLarge)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -244,7 +255,7 @@ class MainActivity : ComponentActivity() {
         Section("Dienst") {
             Text(state.label)
             Text(if (allowed) "Android-Freigabe erteilt" else "Android-Freigabe fehlt")
-            OutlinedButton(onClick = { openSetting(Settings.ACTION_ACCESSIBILITY_SETTINGS) }) { Text("Bedienungshilfen öffnen") }
+            if (!allowed) AccessibilityHelp()
             if (warning) Text("Die Lautstärkewiederherstellung war nicht verifizierbar. Prüfe die Medienlautstärke in Android.")
         }
         BatteryPanel()

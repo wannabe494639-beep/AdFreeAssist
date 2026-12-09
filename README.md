@@ -5,7 +5,7 @@ AdFree Assist ist eine kostenlose Android-App für die originale YouTube-App. Di
 ## Einrichtung
 
 1. APK installieren oder das Projekt in Android Studio starten.
-2. Im Assistenten die Bedienungshilfen öffnen, AdFree Assist bewusst aktivieren und zurückkehren. Bei einer per APK installierten App kann Android die Aktivierung zunächst unter „Eingeschränkte Einstellungen“ sperren. Falls Android diese Meldung zeigt, findet sich die Freigabe je nach Gerät in der App-Info. Die Sicherheitsentscheidung liegt beim Nutzer.
+2. Im Assistenten die Bedienungshilfen öffnen, AdFree Assist bewusst aktivieren und zurückkehren. Bei einer per APK installierten App kann Android die Aktivierung zunächst unter „Eingeschränkte Einstellungen“ sperren. Falls Android diese Meldung zeigt, findet sich die Freigabe je nach Gerät in der App-Info. Tippe in AdFree Assist auf „Zugriff verweigert?“, um die App-Info und anschließend die Bedienungshilfen direkt zu öffnen.
 3. Für Musik „Werbung zusätzlich stummschalten“ ausgeschaltet lassen und „Schutz aktivieren“ wählen. YouTube wie gewohnt öffnen. Die Diagnose zeigt, ob die Android-Freigabe erteilt und der Dienst verbunden ist.
 4. Bei wiederholten Unterbrechungen auf HyperOS optional in der App-Info unter Akku „Keine Einschränkungen“ und, sofern angeboten, Autostart prüfen. Android bindet den Dienst nach der Freigabe. Hersteller können die Wiederanbindung nach Neustart oder Prozessende verzögern oder unterbinden.
 
