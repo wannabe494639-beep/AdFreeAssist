@@ -297,12 +297,13 @@ class AdService : AccessibilityService() {
             notifications.cancel(1)
             return
         }
-        notifications.createNotificationChannel(NotificationChannel("status", "Schutzstatus", NotificationManager.IMPORTANCE_LOW))
+        val localized = localizedContext(this, settings?.appLanguage ?: AppLanguage.SYSTEM)
+        notifications.createNotificationChannel(NotificationChannel("status", localized.getString(R.string.protection_status), NotificationManager.IMPORTANCE_LOW))
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         try {
             notifications.notify(1, Notification.Builder(this, "status").setSmallIcon(R.drawable.shield)
-                .setContentTitle("AdFree Assist").setContentText(state.label)
+                .setContentTitle("AdFree Assist").setContentText(localized.getString(state.labelRes))
                 .setContentIntent(open).setOnlyAlertOnce(true).setOngoing(true).build())
         } catch (_: SecurityException) {
             // The notification permission can change after the check.
@@ -331,11 +332,11 @@ class AdService : AccessibilityService() {
     }
 }
 
-internal val Protection.label: String get() = when (this) {
-    Protection.DISCONNECTED -> "Bedienungshilfe getrennt"
-    Protection.PAUSED -> "Schutz pausiert"
-    Protection.WAITING -> "Bereit für YouTube"
-    Protection.YOUTUBE -> "YouTube im Vordergrund"
-    Protection.AD -> "Werbung erkannt"
-    Protection.MUTED -> "Werbung stummgeschaltet"
+internal val Protection.labelRes: Int get() = when (this) {
+    Protection.DISCONNECTED -> R.string.state_disconnected
+    Protection.PAUSED -> R.string.state_paused
+    Protection.WAITING -> R.string.state_waiting
+    Protection.YOUTUBE -> R.string.state_youtube
+    Protection.AD -> R.string.state_ad
+    Protection.MUTED -> R.string.state_muted
 }

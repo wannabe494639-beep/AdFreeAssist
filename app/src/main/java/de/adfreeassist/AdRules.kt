@@ -9,14 +9,15 @@ internal object AdRules {
     private val playerIds = setOf("player_view", "player_fragment_container", "watch_player")
     private val badgeIds = setOf("ad_badge", "ad_badge_view", "ad_badge_text", "ad_info_text", "ad_label")
     private val explicitSkipLabels = setOf(
-        "skip ad", "skip ads", "werbung überspringen", "anzeigen überspringen", "anzeige überspringen"
+        "skip ad", "skip ads", "werbung überspringen", "anzeigen überspringen", "anzeige überspringen",
+        "omitir anuncio", "omitir anuncios", "saltar anuncio", "saltar anuncios"
     )
-    private val skipLabels = explicitSkipLabels + setOf("skip", "überspringen")
+    private val skipLabels = explicitSkipLabels + setOf("skip", "überspringen", "omitir", "saltar")
     private val adWords = setOf("ad", "ads", "advertisement")
     private val markerWords = setOf("badge", "label", "info", "indicator", "countdown", "timer")
     private val idWords = Regex("""[a-z]+""")
     private val badge = Regex(
-        """(?:ad|ads|advertisement|sponsored|werbung|anzeige|anzeigen|gesponsert)(?:\s*(\d+)\s*(?:of|von|/)\s*(\d+))?(?:\s*[·•|–-]\s*\d{1,2}:\d{2})?"""
+        """(?:ad|ads|advertisement|sponsored|werbung|anzeige|anzeigen|gesponsert|anuncio|anuncios|patrocinado)(?:\s*(\d+)\s*(?:of|von|de|/)\s*(\d+))?(?:\s*[·•|–-]\s*\d{1,2}:\d{2})?"""
     )
     private val countdown = Regex("""(?:\d{1,2}:\d{2}|\d{1,2}\s*(?:s|sec|sek\.?))""")
     private val spaces = Regex("""[\s\u00a0\u202f]+""")

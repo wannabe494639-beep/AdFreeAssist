@@ -19,7 +19,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -29,21 +32,28 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import androidx.core.view.WindowCompat
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    private var selectedLanguage = AppLanguage.SYSTEM
     private var allowed by mutableStateOf(false)
     private var batteryExempt by mutableStateOf(false)
     private val requestNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) lifecycleScope.launch { store.edit { it[Option.NOTIFY.key] = true } }
-        else Toast.makeText(this, "Statusbenachrichtigungen sind in Android deaktiviert.", Toast.LENGTH_LONG).show()
+        else Toast.makeText(this, localizedContext(this, selectedLanguage).getString(R.string.notification_denied), Toast.LENGTH_LONG).show()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -53,7 +63,18 @@ class MainActivity : ComponentActivity() {
             val preferences by store.data.collectAsState(initial = null)
             val state by protection.collectAsState()
             val audioWarning by audioIssue.collectAsState()
-            val dark = isSystemInDarkTheme()
+            val systemDark = isSystemInDarkTheme()
+            val dark = preferences?.themeMode?.isDark(systemDark) ?: systemDark
+            val language = preferences?.appLanguage ?: AppLanguage.SYSTEM
+            val context = LocalContext.current
+            val configuration = LocalConfiguration.current
+            val localized = remember(context, configuration, language) { localizedContext(context, language) }
+            SideEffect {
+                selectedLanguage = language
+                val insets = WindowCompat.getInsetsController(window, window.decorView)
+                insets.isAppearanceLightStatusBars = !dark
+                insets.isAppearanceLightNavigationBars = !dark
+            }
             val colors = if (dark) darkColorScheme(
                 primary = Color(0xFFA8CAFF), background = Color(0xFF0D1117),
                 surface = Color(0xFF151B24), surfaceVariant = Color(0xFF202A38)
@@ -61,61 +82,63 @@ class MainActivity : ComponentActivity() {
                 primary = Color(0xFF174E9E), background = Color(0xFFF5F8FE),
                 surface = Color(0xFFFFFFFF), surfaceVariant = Color(0xFFE7EEF9)
             )
-            MaterialTheme(colorScheme = colors) {
-                val current = preferences
-                if (current == null) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                } else {
-                    val scope = rememberCoroutineScope()
-                    val set: (Option, Boolean) -> Unit = { option, value ->
-                        if (option == Option.NOTIFY && value && Build.VERSION.SDK_INT >= 33 &&
-                            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
-                        ) {
-                            requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        } else {
-                            scope.launch {
-                                store.edit {
-                                    if (option == Option.ENABLED) it.setProtection(value)
-                                    else it[option.key] = value
+            CompositionLocalProvider(LocalContext provides localized, LocalResources provides localized.resources) {
+                MaterialTheme(colorScheme = colors) {
+                    val current = preferences
+                    if (current == null) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                    } else {
+                        val scope = rememberCoroutineScope()
+                        val set: (Option, Boolean) -> Unit = { option, value ->
+                            if (option == Option.NOTIFY && value && Build.VERSION.SDK_INT >= 33 &&
+                                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                            ) {
+                                requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else {
+                                scope.launch {
+                                    store.edit {
+                                        if (option == Option.ENABLED) it.setProtection(value)
+                                        else it[option.key] = value
+                                    }
                                 }
                             }
                         }
-                    }
-                    var page by rememberSaveable { mutableStateOf("home") }
-                    BackHandler(page != "home") { page = "home" }
-                    Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
-                        Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
-                            key(page, current.enabled(Option.SETUP)) {
-                                Column(
-                                    Modifier.widthIn(max = 640.dp).fillMaxWidth()
-                                        .verticalScroll(rememberScrollState()).padding(24.dp),
-                                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                                ) {
-                                    if (!current.enabled(Option.SETUP)) Setup { muteAds ->
-                                        scope.launch {
-                                            store.edit {
-                                                it[Option.MUTE.key] = muteAds
-                                                it[Option.SETUP.key] = true
-                                                it.setProtection(true)
+                        var page by rememberSaveable { mutableStateOf("home") }
+                        BackHandler(page != "home") { page = "home" }
+                        Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
+                            Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
+                                key(page, current.enabled(Option.SETUP)) {
+                                    Column(
+                                        Modifier.widthIn(max = 640.dp).fillMaxWidth()
+                                            .verticalScroll(rememberScrollState()).padding(24.dp),
+                                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                                    ) {
+                                        if (!current.enabled(Option.SETUP)) Setup { muteAds ->
+                                            scope.launch {
+                                                store.edit {
+                                                    it[Option.MUTE.key] = muteAds
+                                                    it[Option.SETUP.key] = true
+                                                    it.setProtection(true)
+                                                }
                                             }
-                                        }
-                                    } else when (page) {
-                                        "settings" -> {
-                                            PageHeader("Einstellungen") { page = "home" }
-                                            SettingsPanel(current, set) {
-                                                scope.launch {
-                                                    store.edit {
-                                                        it.remove(skipped)
-                                                        it.remove(silenced)
+                                        } else when (page) {
+                                            "settings" -> {
+                                                PageHeader(stringResource(R.string.settings)) { page = "home" }
+                                                SettingsPanel(current, set) {
+                                                    scope.launch {
+                                                        store.edit {
+                                                            it.remove(skipped)
+                                                            it.remove(silenced)
+                                                        }
                                                     }
                                                 }
                                             }
+                                            "diagnostics" -> {
+                                                PageHeader(stringResource(R.string.diagnostics)) { page = "home" }
+                                                Diagnostics(state, audioWarning)
+                                            }
+                                            else -> Dashboard(current, state, dark, set, { page = it })
                                         }
-                                        "diagnostics" -> {
-                                            PageHeader("Diagnose") { page = "home" }
-                                            Diagnostics(state, audioWarning)
-                                        }
-                                        else -> Dashboard(current, state, dark, set, { page = it })
                                     }
                                 }
                             }
@@ -141,53 +164,54 @@ class MainActivity : ComponentActivity() {
 
     private fun openSetting(action: String, uri: Uri? = null) {
         runCatching { startActivity(Intent(action, uri)) }.onFailure {
-            Toast.makeText(this, "Diese Einstellung ist auf dem Gerät nicht direkt erreichbar.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, localizedContext(this, selectedLanguage).getString(R.string.settings_unavailable), Toast.LENGTH_LONG).show()
         }
     }
 
     @Composable private fun Setup(finish: (Boolean) -> Unit) {
         var muteAds by rememberSaveable { mutableStateOf(false) }
+        val muteLabel = stringResource(R.string.setup_mute)
         Brand()
-        Text("YouTube-Schutz einrichten", style = MaterialTheme.typography.headlineMedium)
-        Section("1. Bedienungshilfe freigeben") {
+        Text(stringResource(R.string.setup_title), style = MaterialTheme.typography.headlineMedium)
+        Section(stringResource(R.string.setup_permission)) {
             if (allowed) {
-                Text("AdFree Assist ist in Android aktiviert.")
+                Text(stringResource(R.string.setup_allowed))
             } else {
-                Text("Öffne die Bedienungshilfen. Tippe auf „AdFree Assist“, gegebenenfalls unter „Installierte Apps“, aktiviere den Dienst und kehre hierher zurück.")
-                Text("Die Freigabe erlaubt AdFree Assist, Werbeschaltflächen in YouTube zu erkennen und zu betätigen. Die Verarbeitung bleibt auf dem Gerät.")
+                Text(stringResource(R.string.setup_steps))
+                Text(stringResource(R.string.setup_privacy))
                 AccessibilityHelp()
             }
         }
-        Section("2. Ton auswählen") {
+        Section(stringResource(R.string.setup_audio)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Werbung zusätzlich stummschalten", Modifier.weight(1f))
+                Text(stringResource(R.string.setup_mute), Modifier.weight(1f))
                 Switch(checked = muteAds, onCheckedChange = { muteAds = it },
-                    modifier = Modifier.semantics { contentDescription = "Werbung zusätzlich stummschalten" })
+                    modifier = Modifier.semantics { contentDescription = muteLabel })
             }
-            Text("Beim Musikhören empfiehlt sich „Aus“. AdFree Assist überspringt erkannte Werbung weiterhin und lässt die Medienlautstärke in Ruhe.")
+            Text(stringResource(R.string.setup_music))
         }
         Button(onClick = { finish(muteAds) }, enabled = allowed, modifier = Modifier.fillMaxWidth()) {
-            Text("Schutz aktivieren")
+            Text(stringResource(R.string.protection_activate))
         }
     }
 
     @Composable private fun AccessibilityHelp() {
         var showHelp by rememberSaveable { mutableStateOf(false) }
         if (showHelp) {
-            Text("App wurde Zugriff verweigert", style = MaterialTheme.typography.titleMedium)
-            Text("1. Öffne unten die App-Info. Tippe oben rechts auf ⋮ und dann auf „Eingeschränkte Einstellungen zulassen“. Bestätige die Android-Abfrage.")
+            Text(stringResource(R.string.access_denied), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.restricted_step_one))
             OutlinedButton(onClick = {
                 openSetting(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$packageName".toUri())
-            }) { Text("1. App-Info öffnen") }
-            Text("2. Kehre hierher zurück. Öffne die Bedienungshilfen und schalte AdFree Assist unter „Heruntergeladene Apps“ ein. Kehre danach wieder hierher zurück.")
-            Text("Fehlt der Menüpunkt in der App-Info? Versuche zuerst, AdFree Assist in den Bedienungshilfen einzuschalten. Schließe die Android-Meldung und öffne die App-Info erneut.",
+            }) { Text(stringResource(R.string.app_info_step)) }
+            Text(stringResource(R.string.restricted_step_two))
+            Text(stringResource(R.string.restricted_missing),
                 style = MaterialTheme.typography.bodySmall)
         }
         OutlinedButton(onClick = { openSetting(Settings.ACTION_ACCESSIBILITY_SETTINGS) }) {
-            Text(if (showHelp) "2. Bedienungshilfen öffnen" else "Bedienungshilfen öffnen")
+            Text(if (showHelp) stringResource(R.string.access_open_step) else stringResource(R.string.access_open))
         }
         if (Build.VERSION.SDK_INT >= 33 && !showHelp) {
-            TextButton(onClick = { showHelp = true }) { Text("Zugriff verweigert?") }
+            TextButton(onClick = { showHelp = true }) { Text(stringResource(R.string.access_help)) }
         }
     }
 
@@ -199,13 +223,15 @@ class MainActivity : ComponentActivity() {
         val running = state in setOf(Protection.WAITING, Protection.YOUTUBE, Protection.AD, Protection.MUTED)
         val statusColor by animateColorAsState(
             if (running) if (dark) Color(0xFF8EE6B4) else Color(0xFF126235)
-            else MaterialTheme.colorScheme.onSurfaceVariant, label = "Schutzstatus"
+            else MaterialTheme.colorScheme.onSurfaceVariant, label = "protectionStatus"
         )
-        Section("YouTube-Schutz") {
+        Section(stringResource(R.string.protection_title)) {
             val enabled = prefs.protectionEnabled
-            Text(state.label, color = statusColor, style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(state.labelRes), color = statusColor, style = MaterialTheme.typography.titleLarge)
             if (!allowed) AccessibilityHelp()
-            else Button(
+            else if (prefs.buttonStyle == ProtectionButtonStyle.POWER) {
+                PowerControl(enabled) { set(Option.ENABLED, !enabled) }
+            } else Button(
                 onClick = { set(Option.ENABLED, !enabled) },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
                 colors = if (enabled) ButtonDefaults.buttonColors(
@@ -215,77 +241,97 @@ class MainActivity : ComponentActivity() {
             ) {
                 Image(painterResource(R.drawable.shield), contentDescription = null, modifier = Modifier.size(26.dp))
                 Spacer(Modifier.width(10.dp))
-                Text(if (enabled) "Schutz ausschalten" else "Schutz einschalten",
+                Text(if (enabled) stringResource(R.string.protection_off_action) else stringResource(R.string.protection_on_action),
                     style = MaterialTheme.typography.titleMedium)
             }
         }
-        Text("Lokale Statistiken", style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.statistics), style = MaterialTheme.typography.titleLarge)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Metric("Übersprungen", (prefs[skipped] ?: 0L).toString(), Modifier.weight(1f))
-            Metric("Stummgeschaltet", (prefs[silenced] ?: 0L).toString(), Modifier.weight(1f))
+            Metric(stringResource(R.string.skipped), (prefs[skipped] ?: 0L).toString(), Modifier.weight(1f))
+            Metric(stringResource(R.string.muted), (prefs[silenced] ?: 0L).toString(), Modifier.weight(1f))
         }
-        Metric("Messbar eingesparte Zeit", "Nicht messbar")
-        Text("YouTube stellt die tatsächliche Restlaufzeit übersprungener Werbung über die Bedienungshilfe nicht verlässlich bereit.",
+        Metric(stringResource(R.string.time_saved), stringResource(R.string.not_measurable))
+        Text(stringResource(R.string.time_note),
             style = MaterialTheme.typography.bodySmall)
-        if (!prefs.enabled(Option.STATS)) Text("Statistikerfassung pausiert")
-        OutlinedButton(onClick = { navigate("settings") }, modifier = Modifier.fillMaxWidth()) { Text("Einstellungen") }
-        OutlinedButton(onClick = { navigate("diagnostics") }, modifier = Modifier.fillMaxWidth()) { Text("Diagnose") }
+        if (!prefs.enabled(Option.STATS)) Text(stringResource(R.string.stats_paused))
+        OutlinedButton(onClick = { navigate("settings") }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.settings)) }
+        OutlinedButton(onClick = { navigate("diagnostics") }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.diagnostics)) }
     }
 
     @Composable private fun SettingsPanel(prefs: Preferences, set: (Option, Boolean) -> Unit, reset: () -> Unit) {
         var confirm by rememberSaveable { mutableStateOf(false) }
-        Section("Werbung") {
+        val scope = rememberCoroutineScope()
+        Section(stringResource(R.string.appearance)) {
+            ChoiceMenu(stringResource(R.string.theme), prefs.themeMode, ThemeMode.entries,
+                label = { stringResource(it.labelRes) }) { mode ->
+                scope.launch { store.edit { it[themeKey] = mode.name } }
+            }
+            ChoiceMenu(stringResource(R.string.language), prefs.appLanguage, AppLanguage.entries,
+                label = { it.nativeName ?: stringResource(R.string.system_setting) }) { language ->
+                scope.launch {
+                    store.edit {
+                        val tag = language.tag
+                        if (tag == null) it.remove(languageKey) else it[languageKey] = tag
+                    }
+                }
+            }
+            ChoiceMenu(stringResource(R.string.button_style), prefs.buttonStyle, ProtectionButtonStyle.entries,
+                label = { stringResource(it.labelRes) }) { style ->
+                scope.launch { store.edit { it[buttonStyleKey] = style.name } }
+            }
+        }
+        Section(stringResource(R.string.advertising)) {
             Toggle(Option.MUTE, prefs, set, prefs.enabled(Option.RESTORE))
             Toggle(Option.RESTORE, prefs, set)
-            Text("Das automatische Stummschalten setzt die Wiederherstellung voraus. Die Medienlautstärke gilt systemweit.",
+            Text(stringResource(R.string.audio_note),
                 style = MaterialTheme.typography.bodySmall)
         }
-        Section("Betrieb und Daten") {
+        Section(stringResource(R.string.operation)) {
             Toggle(Option.NOTIFY, prefs, set)
             Toggle(Option.STATS, prefs, set)
-            TextButton(onClick = { confirm = true }) { Text("Alle Statistiken zurücksetzen") }
+            TextButton(onClick = { confirm = true }) { Text(stringResource(R.string.reset_all)) }
         }
-        Section("Wiedergabe außerhalb von YouTube") {
-            Text("Wenn YouTube Bild-in-Bild für dein Video anbietet, kannst du in den Android-Einstellungen Bild-in-Bild erlauben und in YouTube unter „Allgemein“ einschalten.")
-            Text("Ob Musik bei gesperrtem Bildschirm weiterläuft, entscheidet YouTube. Die Funktion ist in der Regel Teil von YouTube Premium.")
+        Section(stringResource(R.string.outside_youtube)) {
+            Text(stringResource(R.string.pip_note))
+            Text(stringResource(R.string.background_note))
             OutlinedButton(onClick = {
                 openSetting(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$YOUTUBE".toUri())
-            }) { Text("YouTube-App-Info öffnen") }
+            }) { Text(stringResource(R.string.youtube_info)) }
         }
-        Section("Experimente") {
+        Section(stringResource(R.string.experiments)) {
             Toggle(Option.EXPERIMENTS, prefs, set)
             if (prefs.enabled(Option.EXPERIMENTS)) Text(
-                "Derzeit ist kein zuverlässiger Netzwerkfilter belegt. Diese Option zeigt den Untersuchungsstand an."
+                stringResource(R.string.filter_note)
             )
         }
         if (confirm) AlertDialog(
             onDismissRequest = { confirm = false },
-            title = { Text("Statistiken löschen?") },
-            text = { Text("Alle lokal erfassten Zähler werden gelöscht.") },
-            confirmButton = { TextButton(onClick = { reset(); confirm = false }) { Text("Zurücksetzen") } },
-            dismissButton = { TextButton(onClick = { confirm = false }) { Text("Abbrechen") } }
+            title = { Text(stringResource(R.string.clear_statistics)) },
+            text = { Text(stringResource(R.string.clear_note)) },
+            confirmButton = { TextButton(onClick = { reset(); confirm = false }) { Text(stringResource(R.string.reset)) } },
+            dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.cancel)) } }
         )
     }
 
     @Composable private fun Diagnostics(state: Protection, warning: Boolean) {
-        Section("Dienst") {
-            Text(state.label)
-            Text(if (allowed) "Android-Freigabe erteilt" else "Android-Freigabe fehlt")
+        Section(stringResource(R.string.service)) {
+            Text(stringResource(state.labelRes))
+            Text(if (allowed) stringResource(R.string.access_granted) else stringResource(R.string.access_missing))
             if (!allowed) AccessibilityHelp()
-            if (warning) Text("Die Lautstärkewiederherstellung war nicht verifizierbar. Prüfe die Medienlautstärke in Android.")
+            if (warning) Text(stringResource(R.string.volume_warning))
         }
         BatteryPanel()
-        Section("Datenschutz") {
-            Text("Die App verarbeitet sichtbare Bedienelemente des offiziellen YouTube-Pakets im Arbeitsspeicher. Einstellungen und Zähler bleiben auf diesem Gerät.")
+        Section(stringResource(R.string.privacy)) {
+            Text(stringResource(R.string.privacy_note))
         }
     }
 
     @Composable private fun BatteryPanel() {
-        Section("Akku und HyperOS") {
-            Text(if (batteryExempt) "Android meldet eine Ausnahme von der Akkuoptimierung." else "Android meldet keine Ausnahme von der Akkuoptimierung.")
-            Text("Optional bei Dienstunterbrechungen auf Xiaomi. In der App-Info kann je nach HyperOS-Version unter Akku „Keine Einschränkungen“ und unter Apps „Autostart“ verfügbar sein.")
-            OutlinedButton(onClick = { openSetting(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS) }) { Text("Akkuoptimierung öffnen") }
-            TextButton(onClick = { openSetting(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$packageName".toUri()) }) { Text("App-Info öffnen") }
+        Section(stringResource(R.string.battery)) {
+            Text(if (batteryExempt) stringResource(R.string.battery_exempt) else stringResource(R.string.battery_not_exempt))
+            Text(stringResource(R.string.battery_note))
+            OutlinedButton(onClick = { openSetting(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS) }) { Text(stringResource(R.string.battery_open)) }
+            TextButton(onClick = { openSetting(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$packageName".toUri()) }) { Text(stringResource(R.string.app_info)) }
         }
     }
 }
@@ -298,7 +344,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable private fun PageHeader(title: String, back: () -> Unit) {
-    TextButton(onClick = back, contentPadding = PaddingValues(0.dp)) { Text("‹ Zur Startseite") }
+    TextButton(onClick = back, contentPadding = PaddingValues(0.dp)) { Text(stringResource(R.string.home_back)) }
     Text(title, style = MaterialTheme.typography.headlineMedium)
 }
 
@@ -323,7 +369,56 @@ class MainActivity : ComponentActivity() {
 @Composable private fun Toggle(option: Option, prefs: Preferences, set: (Option, Boolean) -> Unit, enabled: Boolean = true) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Text(option.label, Modifier.weight(1f))
+        Text(stringResource(option.labelRes), Modifier.weight(1f))
         Switch(checked = prefs.enabled(option) && enabled, enabled = enabled, onCheckedChange = { set(option, it) })
+    }
+}
+
+@Composable private fun <T> ChoiceMenu(
+    title: String, selected: T, options: List<T>, label: @Composable (T) -> String, onSelect: (T) -> Unit
+) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    Text(title, style = MaterialTheme.typography.labelLarge)
+    Box {
+        OutlinedButton(onClick = { expanded = true }) { Text(label(selected)) }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            options.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(label(option)) },
+                    onClick = {
+                        expanded = false
+                        onSelect(option)
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable private fun PowerControl(enabled: Boolean, onClick: () -> Unit) {
+    val glow by animateColorAsState(
+        if (enabled) Color(0xFF53EC9A) else Color(0xFFFF6578), label = "powerGlow"
+    )
+    val action = stringResource(if (enabled) R.string.protection_off_action else R.string.protection_on_action)
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier.size(156.dp)
+                .background(Brush.radialGradient(listOf(glow.copy(alpha = 0.46f), Color.Transparent)), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Button(
+                onClick = onClick,
+                modifier = Modifier.size(110.dp),
+                shape = CircleShape,
+                border = BorderStroke(2.dp, glow),
+                contentPadding = PaddingValues(0.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF151B24), contentColor = glow)
+            ) {
+                Icon(painterResource(R.drawable.power), contentDescription = action, modifier = Modifier.size(46.dp))
+            }
+        }
+        Text(stringResource(if (enabled) R.string.protection_on else R.string.protection_off),
+            style = MaterialTheme.typography.titleMedium)
+        Text(action, style = MaterialTheme.typography.bodySmall)
     }
 }

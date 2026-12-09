@@ -5,15 +5,15 @@ import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
 
 internal val Context.store by preferencesDataStore("adfree")
-internal enum class Option(val label: String, val default: Boolean) {
-    ENABLED("Schutz aktivieren", false),
-    SKIP("Werbung automatisch überspringen", true),
-    MUTE("Werbung automatisch stummschalten", true),
-    RESTORE("Lautstärke nach Werbung wiederherstellen", true),
-    NOTIFY("Statusbenachrichtigung", false),
-    STATS("Lokale Statistiken erfassen", true),
-    EXPERIMENTS("Experimentelle Funktionen", false),
-    SETUP("Einrichtung abgeschlossen", false);
+internal enum class Option(val labelRes: Int, val default: Boolean) {
+    ENABLED(R.string.protection_activate, false),
+    SKIP(R.string.option_skip, true),
+    MUTE(R.string.option_mute, true),
+    RESTORE(R.string.option_restore, true),
+    NOTIFY(R.string.option_notify, false),
+    STATS(R.string.option_stats, true),
+    EXPERIMENTS(R.string.option_experiments, false),
+    SETUP(R.string.setup_complete, false);
     val key = booleanPreferencesKey(name.lowercase())
 }
 internal fun Preferences.enabled(option: Option) = this[option.key] ?: option.default

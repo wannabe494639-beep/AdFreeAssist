@@ -11,6 +11,8 @@ AdFree Assist ist eine kostenlose Android-App für die originale YouTube-App. Di
 
 Nach der einmaligen Android-Freigabe aktiviert der Hauptschalter das automatische Überspringen. Stummschalten bleibt optional. Wenn YouTube für ein Video Bild-in-Bild anbietet, findest du unter Einstellungen einen Einstieg zur YouTube-App-Info. Die Wiedergabe bei gesperrtem Bildschirm richtet sich nach YouTube.
 
+Unter **Einstellungen → Aussehen und Sprache** lassen sich Farbschema (System, Hell, Dunkel), Sprache (System, Deutsch, Englisch, Spanisch) und der klassische oder runde Schutzknopf unabhängig auswählen. Beim runden Knopf bedeutet Grün „Schutz an“ und Rot „Schutz aus“.
+
 ## Erkennung, Zählung und Grenzen
 
 - Der Dienst reagiert auf Fenster- und Inhaltsereignisse. Schnelle Inhaltsänderungen werden gebündelt. Es gibt keine periodischen Screenshots oder dauerhaften Abfragen. Der Elementbaum ist auf 480 untersuchte Knoten pro Scan begrenzt. Kurze Folgeprüfungen bestätigen das Verschwinden der Werbeelemente.
@@ -47,7 +49,7 @@ Android Studio mit JDK 17 oder 21 und installiertem Android SDK 36 verwenden. In
 
 Der Gradle Wrapper lädt Gradle 8.11.1 mit hinterlegter SHA-256-Prüfsumme. Die Debug-APK liegt unter `app/build/outputs/apk/debug/app-debug.apk` und wird in GitHub Actions als Artefakt abgelegt. Die Debug-Signatur dient der lokalen Installation. Für eine öffentliche Veröffentlichung wird eine eigene Release-Signatur benötigt.
 
-Der Projektbuild wurde mit JDK 17 und Android SDK 36 ausgeführt. Vierzehn Unit-Tests prüfen die deutsch- und englischsprachigen Erkennungsregeln, die Abgrenzung von normaler Videonavigation, umbenannte Anzeigenhinweise, mehrdeutige Schaltflächen, die Sitzungsgrenzen und den Lautstärkevergleich. Praxistests mit echter YouTube-Werbung sowie Messungen von RAM, CPU und Akku stehen aus.
+Der Projektbuild wurde mit JDK 17 und Android SDK 36 ausgeführt. Siebzehn Unit-Tests prüfen die deutschen, englischen und spanischen Erkennungsregeln, die Abgrenzung von normaler Videonavigation, umbenannte Anzeigenhinweise, mehrdeutige Schaltflächen, die Sitzungsgrenzen und den Lautstärkevergleich. Praxistests mit echter YouTube-Werbung sowie Messungen von RAM, CPU und Akku stehen aus.
 
 Für einen Gerätetest YouTube auf Deutsch und Englisch mit überspringbarer und nicht überspringbarer Werbung prüfen. Dabei zwischen Hochformat, Querformat und Vollbild wechseln. Während der Stummschaltung die Medienlautstärke manuell ändern, YouTube verlassen, den Bildschirm sperren und den Dienst deaktivieren. Auf HyperOS zusätzlich nach einem Neustart den Verbindungsstatus kontrollieren.
 

@@ -45,6 +45,13 @@ class AdRulesTest {
         assertFalse(AdRules.skip("download_skip_button", listOf("Skip ads")))
     }
 
+    @Test fun supportsSpanishAdControlsWithoutMatchingGenericNavigation() {
+        assertTrue(AdRules.skip("skip_ad_button", listOf("Omitir anuncio")))
+        assertTrue(AdRules.adaptiveSkip(listOf("Saltar anuncios"), true, true))
+        assertFalse(AdRules.adaptiveSkip(listOf("Omitir"), true, true))
+        assertEquals(AdPosition(2, 3), AdRules.adPosition(listOf("Anuncio 2 de 3")))
+    }
+
     @Test fun parsesAdPositionsInGermanAndEnglish() {
         assertEquals(AdPosition(1, 2), AdRules.adPosition(listOf("Ad 1 of 2 • 0:14")))
         assertEquals(AdPosition(2, 2), AdRules.adPosition(listOf("Werbung 2 von 2 – 0:05")))
