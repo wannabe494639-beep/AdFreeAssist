@@ -1,8 +1,8 @@
-name: Publish v1.5 APK
+name: Publish v1.6 APK
 on:
   push:
     branches: [downloads]
-    paths: [AdFreeAssist-1.5-debug.apk, .github/workflows/publish-apk.yml]
+    paths: [AdFreeAssist-1.6-debug.apk, .github/workflows/publish-apk.yml]
 permissions:
   contents: write
 jobs:
@@ -13,8 +13,8 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v1.5 > /dev/null 2>&1; then
-            gh release upload v1.5 AdFreeAssist-1.5-debug.apk
+          if gh release view v1.6 > /dev/null 2>&1; then
+            gh release upload v1.6 AdFreeAssist-1.6-debug.apk
           else
-            gh release create v1.5 AdFreeAssist-1.5-debug.apk --verify-tag --title 'AdFree Assist v1.5' --notes 'Installierbare Debug-APK ab Android 10. Großer Einschaltknopf und verbesserte Erkennung aufeinanderfolgender Werbespots.'
+            gh release create v1.6 AdFreeAssist-1.6-debug.apk --verify-tag --title 'AdFree Assist v1.6' --notes 'Installierbare Debug-APK ab Android 10. Wählbares Farbschema, Deutsch, Englisch und Spanisch sowie ein optionaler leuchtender Power-Knopf.'
           fi
