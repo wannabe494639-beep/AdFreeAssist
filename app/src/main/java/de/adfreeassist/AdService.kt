@@ -150,7 +150,15 @@ class AdService : AccessibilityService() {
             return
         }
         if (!session.inAd) handler.postDelayed(deadline, AdSession.MAX_SESSION_MS)
-        session.observeAd(now)
+        if (session.observeAd(now, snapshot.position)) {
+            if (skipWindow == window && skipRequestedAt?.let { now - it <= 2_500 } == true) {
+                increment(skipped)
+            }
+            skipRequestedAt = null
+            skipWindow = -1
+            lastAttempt = null
+            attempts = 0
+        }
         val current = settings ?: return
         val skip = snapshot.skip
         if (skip != null && session.canSkip && attempts < 3 &&
@@ -178,7 +186,8 @@ class AdService : AccessibilityService() {
 
     private data class SkipTarget(val node: AccessibilityNodeInfo, val adaptive: Boolean)
     private data class Snapshot(
-        val skip: SkipTarget?, val ad: Boolean, val player: Boolean, val complete: Boolean
+        val skip: SkipTarget?, val ad: Boolean, val player: Boolean, val complete: Boolean,
+        val position: AdPosition?
     )
     private data class ScanNode(val node: AccessibilityNodeInfo, val player: AccessibilityNodeInfo? = null)
 
@@ -191,6 +200,7 @@ class AdService : AccessibilityService() {
         var truncated = false
         var knownSkip: AccessibilityNodeInfo? = null
         val adPlayers = mutableSetOf<AccessibilityNodeInfo>()
+        val positions = mutableSetOf<AdPosition>()
         val adaptiveTargets = mutableListOf<ScanNode>()
         while (pending.isNotEmpty() && budget-- > 0) {
             val (node, parentPlayer) = pending.removeFirst()
@@ -199,12 +209,17 @@ class AdService : AccessibilityService() {
             // Preserve the outer player boundary when its controls use nested player wrappers.
             val currentPlayer = parentPlayer ?: node.takeIf { id != null && AdRules.player(id) }
             player = player || currentPlayer != null
-            if (id != null && AdRules.mightBeMarker(id, currentPlayer != null) &&
-                AdRules.playerAdMarker(id, labels(node), currentPlayer != null)) {
-                ad = true
-                if (currentPlayer != null) adPlayers.add(currentPlayer)
+            if (id != null && AdRules.mightBeMarker(id, currentPlayer != null)) {
+                val description = labels(node)
+                if (AdRules.playerAdMarker(id, description, currentPlayer != null)) {
+                    ad = true
+                    if (currentPlayer != null) {
+                        adPlayers.add(currentPlayer)
+                        AdRules.adPosition(description)?.let(positions::add)
+                    }
+                }
             }
-            if (node.isClickable && node.isEnabled && (AdRules.skipId(id) || currentPlayer != null)) {
+            if (node.isClickable && node.isEnabled && (AdRules.mightBeSkip(id) || currentPlayer != null)) {
                 val description = labels(node)
                 if (AdRules.skip(id, description)) knownSkip = node
                 else if (currentPlayer != null && AdRules.explicitSkip(description)) {
@@ -228,7 +243,7 @@ class AdService : AccessibilityService() {
                 SkipTarget(candidate.node, true)
             } else null
         }
-        return Snapshot(skip, ad, player, complete)
+        return Snapshot(skip, ad, player, complete, positions.singleOrNull())
     }
 
     private fun nodeId(node: AccessibilityNodeInfo) = node.viewIdResourceName

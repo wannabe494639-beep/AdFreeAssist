@@ -38,6 +38,37 @@ class AdRulesTest {
         assertFalse(AdRules.adaptiveSkip(listOf("Skip ad"), true, false))
     }
 
+    @Test fun renamedResourceNeedsBothAdTokensAndExplicitSkipLabel() {
+        assertTrue(AdRules.skip("video_ads_skip_button_v3", listOf("Skip ads")))
+        assertFalse(AdRules.skip("video_ads_skip_button_v3", listOf("Skip")))
+        assertFalse(AdRules.skip("skip_navigation_button", listOf("Skip ads")))
+        assertFalse(AdRules.skip("download_skip_button", listOf("Skip ads")))
+    }
+
+    @Test fun parsesAdPositionsInGermanAndEnglish() {
+        assertEquals(AdPosition(1, 2), AdRules.adPosition(listOf("Ad 1 of 2 • 0:14")))
+        assertEquals(AdPosition(2, 2), AdRules.adPosition(listOf("Werbung 2 von 2 – 0:05")))
+        assertNull(AdRules.adPosition(listOf("Werbung 3 von 2")))
+        assertNull(AdRules.adPosition(listOf("Ad 1 of 2", "Ad 2 of 2")))
+    }
+
+    @Test fun onlyAForwardPositionRearmsSkipDuringAnAdBreak() {
+        val session = AdSession()
+        session.observeAd(100, AdPosition(1, 3))
+        session.requestedSkip()
+        session.recordMute()
+        assertFalse(session.observeAd(200, AdPosition(1, 3)))
+        assertFalse(session.observeAd(300))
+        assertFalse(session.observeAd(400, AdPosition(2, 2)))
+        assertFalse(session.canSkip)
+        assertTrue(session.observeAd(500, AdPosition(2, 3)))
+        assertTrue(session.canSkip)
+        assertTrue(session.muted)
+        session.requestedSkip()
+        assertFalse(session.observeAd(600, AdPosition(1, 3)))
+        assertFalse(session.canSkip)
+    }
+
     @Test fun clearPlayerRestoresAudioImmediately() {
         assertEquals(0L, adEndWaitMs(complete = true, player = true, missingMs = 0))
     }

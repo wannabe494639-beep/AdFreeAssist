@@ -202,18 +202,22 @@ class MainActivity : ComponentActivity() {
             else MaterialTheme.colorScheme.onSurfaceVariant, label = "Schutzstatus"
         )
         Section("YouTube-Schutz") {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(state.label, Modifier.weight(1f), color = statusColor, style = MaterialTheme.typography.titleLarge)
-                Switch(
-                    checked = prefs.protectionEnabled,
-                    onCheckedChange = { set(Option.ENABLED, it) },
-                    modifier = Modifier.semantics { contentDescription = "YouTube-Schutz" },
-                    thumbContent = null
-                )
-            }
+            val enabled = prefs.protectionEnabled
+            Text(state.label, color = statusColor, style = MaterialTheme.typography.titleLarge)
             if (!allowed) AccessibilityHelp()
-            else Text("Schalte den Schutz hier ein. Erkannte überspringbare Werbung wird automatisch übersprungen.",
-                style = MaterialTheme.typography.bodySmall)
+            else Button(
+                onClick = { set(Option.ENABLED, !enabled) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
+                colors = if (enabled) ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                ) else ButtonDefaults.buttonColors()
+            ) {
+                Image(painterResource(R.drawable.shield), contentDescription = null, modifier = Modifier.size(26.dp))
+                Spacer(Modifier.width(10.dp))
+                Text(if (enabled) "Schutz ausschalten" else "Schutz einschalten",
+                    style = MaterialTheme.typography.titleMedium)
+            }
         }
         Text("Lokale Statistiken", style = MaterialTheme.typography.titleLarge)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
