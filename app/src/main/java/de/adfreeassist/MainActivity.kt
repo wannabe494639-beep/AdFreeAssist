@@ -212,7 +212,7 @@ class MainActivity : ComponentActivity() {
                 )
             }
             if (!allowed) AccessibilityHelp()
-            else Text("Schalte den Schutz hier ein. Erkannte Werbung wird automatisch übersprungen.",
+            else Text("Schalte den Schutz hier ein. Erkannte überspringbare Werbung wird automatisch übersprungen.",
                 style = MaterialTheme.typography.bodySmall)
         }
         Text("Lokale Statistiken", style = MaterialTheme.typography.titleLarge)
