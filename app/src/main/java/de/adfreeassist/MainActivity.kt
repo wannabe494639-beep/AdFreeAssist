@@ -86,9 +86,10 @@ class MainActivity : ComponentActivity() {
                                         .verticalScroll(rememberScrollState()).padding(24.dp),
                                     verticalArrangement = Arrangement.spacedBy(16.dp)
                                 ) {
-                                    if (!current.enabled(Option.SETUP)) Setup {
+                                    if (!current.enabled(Option.SETUP)) Setup { muteAds ->
                                         scope.launch {
                                             store.edit {
+                                                it[Option.MUTE.key] = muteAds
                                                 it[Option.SETUP.key] = true
                                                 it[Option.ENABLED.key] = true
                                             }
@@ -139,17 +140,37 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    @Composable private fun Setup(finish: () -> Unit) {
+    @Composable private fun Setup(finish: (Boolean) -> Unit) {
+        var muteAds by rememberSaveable { mutableStateOf(false) }
         Brand()
-        Text("Schutz einrichten", style = MaterialTheme.typography.headlineMedium)
-        Text("AdFree Assist erkennt sichtbare Werbeelemente in YouTube und kann Werbung überspringen oder die Medienlautstärke vorübergehend absenken.")
-        Section("Bedienungshilfe") {
-            Text("Android benötigt deine Freigabe, damit die App YouTubes sichtbare Bedienelemente lesen und die Werbeschaltfläche betätigen kann. Inhalte werden weder gespeichert noch übertragen.")
-            Text(if (allowed) "Bedienungshilfe ist aktiviert." else "Freigabe steht aus.")
-            OutlinedButton(onClick = { openSetting(Settings.ACTION_ACCESSIBILITY_SETTINGS) }) { Text("Bedienungshilfen öffnen") }
+        Text("YouTube-Schutz einrichten", style = MaterialTheme.typography.headlineMedium)
+        Section("1. Bedienungshilfe freigeben") {
+            if (allowed) {
+                Text("AdFree Assist ist in Android aktiviert.")
+            } else {
+                Text("Öffne die Bedienungshilfen. Tippe auf „AdFree Assist“, gegebenenfalls unter „Installierte Apps“, aktiviere den Dienst und kehre hierher zurück.")
+                Text("Die Freigabe erlaubt AdFree Assist, Werbeschaltflächen in YouTube zu erkennen und zu betätigen. Die Verarbeitung bleibt auf dem Gerät.")
+                OutlinedButton(onClick = { openSetting(Settings.ACTION_ACCESSIBILITY_SETTINGS) }) { Text("Android-Einstellungen öffnen") }
+                if (Build.VERSION.SDK_INT >= 33) {
+                    Text("Falls Android „Eingeschränkte Einstellung“ anzeigt, öffne die App-Info. Dort findest du je nach Gerät im Menü „Eingeschränkte Einstellungen zulassen“.",
+                        style = MaterialTheme.typography.bodySmall)
+                    TextButton(onClick = { openSetting(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$packageName".toUri()) }) {
+                        Text("App-Info öffnen")
+                    }
+                }
+            }
         }
-        BatteryPanel()
-        Button(onClick = finish, enabled = allowed, modifier = Modifier.fillMaxWidth()) { Text("Schutz aktivieren und weiter") }
+        Section("2. Ton auswählen") {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Werbung zusätzlich stummschalten", Modifier.weight(1f))
+                Switch(checked = muteAds, onCheckedChange = { muteAds = it },
+                    modifier = Modifier.semantics { contentDescription = "Werbung zusätzlich stummschalten" })
+            }
+            Text("Beim Musikhören empfiehlt sich „Aus“. AdFree Assist überspringt erkannte Werbung weiterhin und lässt die Medienlautstärke in Ruhe.")
+        }
+        Button(onClick = { finish(muteAds) }, enabled = allowed, modifier = Modifier.fillMaxWidth()) {
+            Text("Schutz aktivieren")
+        }
     }
 
     @Composable private fun Dashboard(

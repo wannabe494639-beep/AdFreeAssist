@@ -38,6 +38,16 @@ class AdRulesTest {
         assertFalse(AdRules.adaptiveSkip(listOf("Skip ad"), true, false))
     }
 
+    @Test fun clearPlayerRestoresAudioImmediately() {
+        assertEquals(0L, adEndWaitMs(complete = true, player = true, missingMs = 0))
+    }
+
+    @Test fun partialTreeGetsOnlyABoundedRetry() {
+        assertEquals(120L, adEndWaitMs(complete = false, player = true, missingMs = 0))
+        assertEquals(20L, adEndWaitMs(complete = true, player = false, missingMs = 100))
+        assertEquals(0L, adEndWaitMs(complete = false, player = false, missingMs = 150))
+    }
+
     @Test fun repeatedEventsDoNotRearmClickOrMute() {
         val session = AdSession()
         session.observeAd(100)

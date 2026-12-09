@@ -90,8 +90,12 @@ class AdService : AccessibilityService() {
         if (!content) {
             handler.removeCallbacks(scan)
             inspect()
+        } else if (session.inAd || audio.pending) {
+            // An incoming player event takes precedence over a delayed confirmation scan.
+            handler.removeCallbacks(scan)
+            handler.post(scan)
         } else if (!handler.hasCallbacks(scan)) {
-            handler.postDelayed(scan, 120)
+            handler.postDelayed(scan, 60)
         }
     }
 
@@ -121,8 +125,9 @@ class AdService : AccessibilityService() {
         if (snapshot.skip == null && !snapshot.ad) {
             if (session.inAd) {
                 val missing = firstMissingAt ?: now.also { firstMissingAt = it }
-                if (now - missing < 350) {
-                    if (!handler.hasCallbacks(scan)) handler.postDelayed(scan, 350 - (now - missing))
+                val remaining = adEndWaitMs(snapshot.complete, snapshot.player, now - missing)
+                if (remaining > 0) {
+                    if (!handler.hasCallbacks(scan)) handler.postDelayed(scan, remaining)
                     return
                 }
                 if (snapshot.complete && snapshot.player && skipWindow == window &&
@@ -134,6 +139,10 @@ class AdService : AccessibilityService() {
             return
         }
         firstMissingAt = null
+        val sinceSkip = skipRequestedAt?.let { now - it }
+        if (sinceSkip != null && sinceSkip < 200 && !handler.hasCallbacks(scan)) {
+            handler.postDelayed(scan, 250 - sinceSkip)
+        }
         if (blockedUntilClear || session.expired(now)) {
             blockedUntilClear = true
             finishAd()
@@ -159,7 +168,7 @@ class AdService : AccessibilityService() {
                 session.requestedSkip()
                 skipRequestedAt = now
                 skipWindow = window
-                if (!handler.hasCallbacks(scan)) handler.postDelayed(scan, 400)
+                if (!handler.hasCallbacks(scan)) handler.postDelayed(scan, 80)
             }
         }
         if (session.canSkip && !session.muted && !override && current.enabled(Option.MUTE) &&

@@ -79,3 +79,8 @@ internal class AdSession {
 
 internal fun restorationVolume(original: Int, expected: Int, current: Int): Int? =
     original.takeIf { current == expected && original != expected }
+
+
+// A fully observed player can release audio immediately. Give an incomplete tree a brief retry.
+internal fun adEndWaitMs(complete: Boolean, player: Boolean, missingMs: Long): Long =
+    if (complete && player) 0 else (120L - missingMs).coerceAtLeast(0)
