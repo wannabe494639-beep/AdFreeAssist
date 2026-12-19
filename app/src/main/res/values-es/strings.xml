@@ -20,7 +20,7 @@
     <string name="access_open_step">2. Abrir ajustes de accesibilidad</string>
     <string name="access_open">Abrir ajustes de accesibilidad</string>
     <string name="access_help">¿Acceso denegado?</string>
-    <string name="protection_title">Protección de YouTube</string>
+    <string name="protection_title">Protección de YouTube y YouTube Music</string>
     <string name="protection_off_action">Desactivar protección</string>
     <string name="protection_on_action">Activar protección</string>
     <string name="protection_on">Protección activada</string>
@@ -69,8 +69,8 @@
     <string name="protection_status">Estado de la protección</string>
     <string name="state_disconnected">Servicio de accesibilidad desconectado</string>
     <string name="state_paused">Protección en pausa</string>
-    <string name="state_waiting">Listo para YouTube</string>
-    <string name="state_youtube">YouTube está abierto</string>
+    <string name="state_waiting">Listo para YouTube y YouTube Music</string>
+    <string name="state_youtube">YouTube o YouTube Music está abierto</string>
     <string name="state_ad">Anuncio detectado</string>
     <string name="state_muted">Anuncio silenciado</string>
     <string name="appearance">Apariencia e idioma</string>
@@ -82,7 +82,7 @@
     <string name="theme_dark">Oscuro</string>
     <string name="button_classic">Clásico</string>
     <string name="button_power">Botón de encendido redondo</string>
-    <string name="service_description">Detecta controles de anuncios en la aplicación oficial de YouTube y puede pulsar el botón para omitirlos. Los cambios de audio son opcionales. Todos los datos se quedan en este dispositivo.</string>
+    <string name="service_description">Detecta controles de anuncios en las aplicaciones oficiales de YouTube y YouTube Music y puede pulsar el botón para omitirlos. Los cambios de audio son opcionales. Todos los datos se quedan en este dispositivo.</string>
     <string name="open_youtube">Abrir YouTube</string>
     <string name="youtube_restart_help">Si YouTube no se detecta al volver, ciérralo desde la vista de aplicaciones recientes y ábrelo de nuevo.</string>
     <string name="last_ad_check">Última comprobación de anuncios</string>
@@ -92,4 +92,5 @@
     <string name="ad_click_failed">Se detectó un botón para omitir. Android no aceptó la pulsación tras varios intentos.</string>
     <string name="protection_starting">Esperando al servicio de accesibilidad</string>
     <string name="protection_save_failed">No se pudo guardar el ajuste de protección. Inténtalo de nuevo.</string>
+    <string name="open_youtube_music">Abrir YouTube Music</string>
 </resources>

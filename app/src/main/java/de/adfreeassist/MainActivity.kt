@@ -52,6 +52,7 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     private var selectedLanguage = AppLanguage.SYSTEM
     private var youtubeInstalled by mutableStateOf(false)
+    private var youtubeMusicInstalled by mutableStateOf(false)
     private var allowed by mutableStateOf(false)
     private var batteryExempt by mutableStateOf(false)
     private val requestNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -152,6 +153,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         youtubeInstalled = packageManager.getLaunchIntentForPackage(YOUTUBE) != null
+        youtubeMusicInstalled = packageManager.getLaunchIntentForPackage(YOUTUBE_MUSIC) != null
         val manager = getSystemService(AccessibilityManager::class.java)
         val component = ComponentName(this, AdService::class.java)
         allowed = manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
@@ -262,8 +264,11 @@ class MainActivity : ComponentActivity() {
             }
         }
         if (activation == Activation.ON && state == Protection.WAITING) {
-            if (youtubeInstalled) Button(onClick = { openYouTube() }, modifier = Modifier.fillMaxWidth()) {
+            if (youtubeInstalled) Button(onClick = { openPlayer(YOUTUBE) }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.open_youtube))
+            }
+            if (youtubeMusicInstalled) Button(onClick = { openPlayer(YOUTUBE_MUSIC) }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.open_youtube_music))
             }
             Text(stringResource(R.string.youtube_restart_help), style = MaterialTheme.typography.bodySmall)
         }
@@ -335,8 +340,8 @@ class MainActivity : ComponentActivity() {
         )
     }
 
-    private fun openYouTube() {
-        val intent = packageManager.getLaunchIntentForPackage(YOUTUBE) ?: return
+    private fun openPlayer(packageName: String) {
+        val intent = packageManager.getLaunchIntentForPackage(packageName) ?: return
         runCatching { startActivity(intent) }
     }
 

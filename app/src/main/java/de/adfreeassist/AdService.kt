@@ -48,6 +48,7 @@ class AdService : AccessibilityService() {
     private val session = AdSession()
     private var settings: Preferences? = null
     private var receiving = false
+    private var activeApp: String? = null
     private var skipWindow = -1
     private var settingsJob: Job? = null
     private var attempts = 0
@@ -102,7 +103,7 @@ class AdService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         if (!running()) return
         val content = event.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
-        if (content && event.packageName?.toString() != YOUTUBE) return
+        if (content && !isSupportedPlayerPackage(event.packageName?.toString())) return
         if (!content) {
             handler.removeCallbacks(scan)
             inspect()
@@ -128,12 +129,19 @@ class AdService : AccessibilityService() {
         val active = windows.firstOrNull { it.isActive && it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
         // Some window transitions expose the active root before the window list is populated.
         val root = active?.root ?: rootInActiveWindow
-        if (root == null || root.packageName?.toString() != YOUTUBE || !root.isVisibleToUser) {
+        val app = root?.packageName?.toString()
+        if (root == null || app == null || !isSupportedPlayerPackage(app) || !root.isVisibleToUser) {
             leaveYouTube()
             return
         }
+        if (activeApp != app) {
+            finishAd()
+            blockedUntilClear = false
+            lastAdAction.value = null
+            activeApp = app
+        }
         val window = root.windowId
-        val snapshot = readPlayer(root)
+        val snapshot = readPlayer(root, app)
         val now = SystemClock.elapsedRealtime()
         if (snapshot.skip == null && !snapshot.ad) {
             if (session.inAd) {
@@ -179,7 +187,7 @@ class AdService : AccessibilityService() {
             if (wait == 0L) {
                 lastAttempt = now
                 attempts++
-                if (clickSkip(skip, window)) {
+                if (clickSkip(skip, window, app)) {
                     session.requestedSkip()
                     skipRequestedAt = now
                     skipWindow = window
@@ -197,12 +205,12 @@ class AdService : AccessibilityService() {
         publish(if (audio.pending && !override) Protection.MUTED else Protection.AD)
     }
 
-    private fun clickSkip(target: SkipTarget, window: Int): Boolean = try {
+    private fun clickSkip(target: SkipTarget, window: Int, app: String): Boolean = try {
         val node = target.node
         node.refresh() && node.isVisibleToUser && node.isEnabled && node.isClickable &&
-            node.packageName?.toString() == YOUTUBE && node.windowId == window &&
+            node.packageName?.toString() == app && node.windowId == window &&
             (if (target.adaptive) AdRules.explicitSkip(labels(node))
-             else AdRules.skip(nodeId(node), labels(node))) &&
+             else AdRules.skip(playerResourceId(app, node.viewIdResourceName), labels(node))) &&
             node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
     } catch (_: RuntimeException) { false }
 
@@ -213,7 +221,7 @@ class AdService : AccessibilityService() {
     )
     private data class ScanNode(val node: AccessibilityNodeInfo, val player: AccessibilityNodeInfo? = null)
 
-    private fun readPlayer(root: AccessibilityNodeInfo): Snapshot {
+    private fun readPlayer(root: AccessibilityNodeInfo, app: String): Snapshot {
         val pending = ArrayDeque<ScanNode>()
         pending.add(ScanNode(root))
         var budget = 480
@@ -226,14 +234,14 @@ class AdService : AccessibilityService() {
         val adaptiveTargets = mutableListOf<ScanNode>()
         while (pending.isNotEmpty() && budget-- > 0) {
             val (node, parentPlayer) = pending.removeFirst()
-            if (!node.isVisibleToUser || node.packageName?.toString() != YOUTUBE) continue
-            val id = nodeId(node)
+            if (!node.isVisibleToUser || node.packageName?.toString() != app) continue
+            val id = playerResourceId(app, node.viewIdResourceName)
             // Preserve the outer player boundary when its controls use nested player wrappers.
             val currentPlayer = parentPlayer ?: node.takeIf { id != null && AdRules.player(id) }
             player = player || currentPlayer != null
             if (id != null && AdRules.mightBeMarker(id, currentPlayer != null)) {
                 val description = labels(node)
-                if (AdRules.playerAdMarker(id, description, currentPlayer != null)) {
+                if (AdRules.playerAdMarker(id, description, currentPlayer != null, music = app == YOUTUBE_MUSIC)) {
                     ad = true
                     if (currentPlayer != null) {
                         adPlayers.add(currentPlayer)
@@ -268,8 +276,6 @@ class AdService : AccessibilityService() {
         return Snapshot(skip, ad, player, complete, positions.singleOrNull())
     }
 
-    private fun nodeId(node: AccessibilityNodeInfo) = node.viewIdResourceName
-        ?.takeIf { it.startsWith("$YOUTUBE:id/") }?.substringAfter('/')
     private fun labels(node: AccessibilityNodeInfo) = listOfNotNull(node.text, node.contentDescription)
         .map(CharSequence::toString).filter(String::isNotBlank)
 
@@ -300,6 +306,7 @@ class AdService : AccessibilityService() {
     }
 
     private fun leaveYouTube() {
+        activeApp = null
         handler.removeCallbacks(scan)
         finishAd()
         blockedUntilClear = false

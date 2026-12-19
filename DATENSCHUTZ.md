@@ -4,7 +4,7 @@ AdFree Assist verarbeitet seine Daten lokal auf dem Gerät. Die App hat keine In
 
 ## Bedienungshilfe
 
-Die Bedienungshilfe ist freiwillig und kann in Android jederzeit abgeschaltet werden. Android meldet Fensterwechsel, damit der Dienst YouTube verlassen und gegebenenfalls die Medienlautstärke wiederherstellen kann. Der Dienst liest die Paketkennung des Vordergrundfensters zur Abgrenzung. Er durchsucht ausschließlich den sichtbaren Elementbaum des offiziellen Pakets `com.google.android.youtube` nach Werbeschaltflächen und Anzeigenhinweisen. Es gibt keine Aufzeichnung von Bildschirmen, Videoverläufen oder Eingaben. Gegenüber anderen Apps werden keine Bedienaktionen ausgeführt.
+Die Bedienungshilfe ist freiwillig und kann in Android jederzeit abgeschaltet werden. Android meldet Fensterwechsel, damit der Dienst YouTube verlassen und gegebenenfalls die Medienlautstärke wiederherstellen kann. Der Dienst liest die Paketkennung des Vordergrundfensters zur Abgrenzung. Er durchsucht ausschließlich die sichtbaren Elementbäume der offiziellen Pakete `com.google.android.youtube` und `com.google.android.apps.youtube.music` nach Werbeschaltflächen und Anzeigenhinweisen. Es gibt keine Aufzeichnung von Bildschirmen, Videoverläufen oder Eingaben. Gegenüber anderen Apps werden keine Bedienaktionen ausgeführt.
 
 ## Lokale Daten
 

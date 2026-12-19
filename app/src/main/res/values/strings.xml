@@ -20,7 +20,7 @@
     <string name="access_open_step">2. Open accessibility settings</string>
     <string name="access_open">Open accessibility settings</string>
     <string name="access_help">Access denied?</string>
-    <string name="protection_title">YouTube protection</string>
+    <string name="protection_title">YouTube and YouTube Music protection</string>
     <string name="protection_off_action">Turn off protection</string>
     <string name="protection_on_action">Turn on protection</string>
     <string name="protection_on">Protection on</string>
@@ -51,7 +51,7 @@
     <string name="access_missing">Android permission needed</string>
     <string name="volume_warning">Volume restoration could not be verified. Check media volume in Android.</string>
     <string name="privacy">Privacy</string>
-    <string name="privacy_note">The app processes visible controls from the official YouTube package in memory. Settings and counters stay on this device.</string>
+    <string name="privacy_note">The app processes visible controls from the official YouTube and YouTube Music apps in memory. Settings and counters stay on this device.</string>
     <string name="battery">Battery and HyperOS</string>
     <string name="battery_exempt">Android reports an exemption from battery optimization.</string>
     <string name="battery_not_exempt">Android reports no exemption from battery optimization.</string>
@@ -69,8 +69,8 @@
     <string name="protection_status">Protection status</string>
     <string name="state_disconnected">Accessibility service disconnected</string>
     <string name="state_paused">Protection paused</string>
-    <string name="state_waiting">Ready for YouTube</string>
-    <string name="state_youtube">YouTube is open</string>
+    <string name="state_waiting">Ready for YouTube and YouTube Music</string>
+    <string name="state_youtube">YouTube or YouTube Music is open</string>
     <string name="state_ad">Ad detected</string>
     <string name="state_muted">Ad muted</string>
     <string name="appearance">Appearance and language</string>
@@ -82,7 +82,7 @@
     <string name="theme_dark">Dark</string>
     <string name="button_classic">Classic</string>
     <string name="button_power">Round power button</string>
-    <string name="service_description">Detects ad controls in the official YouTube app and can press the skip ad button. Audio changes are optional. All data stays on this device.</string>
+    <string name="service_description">Detects ad controls in the official YouTube and YouTube Music apps and can press the skip ad button. Audio changes are optional. All data stays on this device.</string>
     <string name="open_youtube">Open YouTube</string>
     <string name="youtube_restart_help">If YouTube is not detected when you switch back, close it from Recent apps and open it again.</string>
     <string name="last_ad_check">Last ad check</string>
@@ -92,4 +92,5 @@
     <string name="ad_click_failed">Skip button detected. Android did not accept the click after several attempts.</string>
     <string name="protection_starting">Waiting for accessibility service</string>
     <string name="protection_save_failed">Could not save the protection setting. Try again.</string>
+    <string name="open_youtube_music">Open YouTube Music</string>
 </resources>

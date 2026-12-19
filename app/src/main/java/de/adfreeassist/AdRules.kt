@@ -4,15 +4,28 @@ import java.util.Locale
 
 internal const val YOUTUBE = "com.google.android.youtube"
 
+internal const val YOUTUBE_MUSIC = "com.google.android.apps.youtube.music"
+
+internal fun isSupportedPlayerPackage(packageName: String?) =
+    packageName == YOUTUBE || packageName == YOUTUBE_MUSIC
+
+internal fun playerResourceId(packageName: String, resourceName: String?): String? =
+    resourceName?.takeIf { isSupportedPlayerPackage(packageName) && it.startsWith("$packageName:id/") }
+        ?.substringAfter('/')
+
 internal object AdRules {
     private val skipIds = setOf("skip_ad_button", "skip_ad_button_container", "ad_skip_button", "ad_skip_button_container")
-    private val playerIds = setOf("player_view", "player_fragment_container", "watch_player")
+    private val playerIds = setOf("player_view", "player_fragment_container", "watch_player", "player_page", "player_controls", "music_player", "now_playing")
     private val badgeIds = setOf("ad_badge", "ad_badge_view", "ad_badge_text", "ad_info_text", "ad_label")
     private val explicitSkipLabels = setOf(
         "skip ad", "skip ads", "werbung überspringen", "anzeigen überspringen", "anzeige überspringen",
-        "omitir anuncio", "omitir anuncios", "saltar anuncio", "saltar anuncios"
+        "omitir anuncio", "omitir anuncios", "saltar anuncio", "saltar anuncios",
+        "skip advertisement", "skip audio ad", "audio-werbung überspringen",
+        "omitir anuncio de audio"
     )
     private val skipLabels = explicitSkipLabels + setOf("skip", "überspringen", "omitir", "saltar")
+    private val audioBadge = Regex("""(?:audio ad|audio advertisement|audio-werbung|anuncio de audio)(?:\s*[·•|–-]\s*\d{1,2}:\d{2})?""")
+    private val audioBadgeIds = setOf("audio_ad_badge", "audio_ad_label", "audio_ad_header", "ad_attribution")
     private val adWords = setOf("ad", "ads", "advertisement")
     private val markerWords = setOf("badge", "label", "info", "indicator", "countdown", "timer")
     private val idWords = Regex("""[a-z]+""")
@@ -37,14 +50,16 @@ internal object AdRules {
 
     fun player(id: String) = id in playerIds
 
-    fun playerAdMarker(id: String?, labels: List<String>, inPlayer: Boolean): Boolean {
-        if (id in badgeIds) return labels.any { badge.matches(normalized(it)) }
+    fun playerAdMarker(id: String?, labels: List<String>, inPlayer: Boolean, music: Boolean = false): Boolean {
+        if (music && inPlayer && id in audioBadgeIds &&
+            labels.any { audioBadge.matches(normalized(it)) }) return true
+        if (id in badgeIds && (!music || inPlayer)) return labels.any { badge.matches(normalized(it)) }
         if (!inPlayer || id == null) return false
         val words = tokens(id)
         if (words.none(adWords::contains) || words.none(markerWords::contains)) return false
         return labels.any {
             val label = normalized(it)
-            badge.matches(label) ||
+            badge.matches(label) || (music && audioBadge.matches(label)) ||
                 (("countdown" in words || "timer" in words) && countdown.matches(label))
         }
     }
@@ -61,7 +76,7 @@ internal object AdRules {
         samePlayerHasMarker && uniqueCandidate && labels.any { normalized(it) in explicitSkipLabels }
 
     fun mightBeMarker(id: String, inPlayer: Boolean) =
-        id in badgeIds || (inPlayer && ("ad" in id) && markerWords.any(id::contains))
+        id in badgeIds || (inPlayer && (id in audioBadgeIds || ("ad" in id && markerWords.any(id::contains))))
 
     fun explicitSkip(labels: List<String>) = labels.any { normalized(it) in explicitSkipLabels }
 }

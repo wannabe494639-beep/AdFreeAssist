@@ -20,7 +20,7 @@
     <string name="access_open_step">2. Bedienungshilfen öffnen</string>
     <string name="access_open">Bedienungshilfen öffnen</string>
     <string name="access_help">Zugriff verweigert?</string>
-    <string name="protection_title">YouTube-Schutz</string>
+    <string name="protection_title">Schutz für YouTube und YouTube Music</string>
     <string name="protection_off_action">Schutz ausschalten</string>
     <string name="protection_on_action">Schutz einschalten</string>
     <string name="protection_on">Schutz an</string>
@@ -51,7 +51,7 @@
     <string name="access_missing">Android-Freigabe fehlt</string>
     <string name="volume_warning">Die Lautstärkewiederherstellung war nicht verifizierbar. Prüfe die Medienlautstärke in Android.</string>
     <string name="privacy">Datenschutz</string>
-    <string name="privacy_note">Die App verarbeitet sichtbare Bedienelemente des offiziellen YouTube-Pakets im Arbeitsspeicher. Einstellungen und Zähler bleiben auf diesem Gerät.</string>
+    <string name="privacy_note">Die App verarbeitet sichtbare Bedienelemente der offiziellen YouTube- und YouTube-Music-Apps im Arbeitsspeicher. Einstellungen und Zähler bleiben auf diesem Gerät.</string>
     <string name="battery">Akku und HyperOS</string>
     <string name="battery_exempt">Android meldet eine Ausnahme von der Akkuoptimierung.</string>
     <string name="battery_not_exempt">Android meldet keine Ausnahme von der Akkuoptimierung.</string>
@@ -69,8 +69,8 @@
     <string name="protection_status">Schutzstatus</string>
     <string name="state_disconnected">Bedienungshilfe getrennt</string>
     <string name="state_paused">Schutz pausiert</string>
-    <string name="state_waiting">Bereit für YouTube</string>
-    <string name="state_youtube">YouTube im Vordergrund</string>
+    <string name="state_waiting">Bereit für YouTube und YouTube Music</string>
+    <string name="state_youtube">YouTube oder YouTube Music geöffnet</string>
     <string name="state_ad">Werbung erkannt</string>
     <string name="state_muted">Werbung stummgeschaltet</string>
     <string name="appearance">Aussehen und Sprache</string>
@@ -82,7 +82,7 @@
     <string name="theme_dark">Dunkel</string>
     <string name="button_classic">Klassisch</string>
     <string name="button_power">Runder Power-Knopf</string>
-    <string name="service_description">Erkennt Werbeelemente in der offiziellen YouTube-App und kann deren Überspringen-Schaltfläche betätigen. Audioänderungen sind optional. Alle Daten bleiben lokal.</string>
+    <string name="service_description">Erkennt Werbeelemente in den offiziellen Apps YouTube und YouTube Music und kann deren Überspringen-Schaltfläche betätigen. Audioänderungen sind optional. Alle Daten bleiben lokal.</string>
     <string name="open_youtube">YouTube öffnen</string>
     <string name="youtube_restart_help">Falls YouTube beim Wechsel nicht erkannt wird, schließe YouTube über die Übersicht der zuletzt geöffneten Apps und öffne es erneut.</string>
     <string name="last_ad_check">Letzte Anzeigenprüfung</string>
@@ -92,4 +92,5 @@
     <string name="ad_click_failed">Überspringen-Knopf erkannt. Android hat den Klick nach mehreren Versuchen nicht angenommen.</string>
     <string name="protection_starting">Wartet auf den Android-Dienst</string>
     <string name="protection_save_failed">Die Schutzeinstellung konnte nicht gespeichert werden. Versuche es erneut.</string>
+    <string name="open_youtube_music">YouTube Music öffnen</string>
 </resources>

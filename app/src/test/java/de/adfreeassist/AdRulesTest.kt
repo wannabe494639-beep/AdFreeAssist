@@ -4,6 +4,24 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class AdRulesTest {
+    @Test fun onlyOfficialPlayerPackagesAndTheirOwnIdsAreAccepted() {
+        assertTrue(isSupportedPlayerPackage(YOUTUBE))
+        assertTrue(isSupportedPlayerPackage(YOUTUBE_MUSIC))
+        assertFalse(isSupportedPlayerPackage("com.example.youtube.music"))
+        assertNull(playerResourceId(YOUTUBE_MUSIC, "$YOUTUBE:id/skip_ad_button"))
+        assertEquals("skip_ad_button", playerResourceId(YOUTUBE_MUSIC, "$YOUTUBE_MUSIC:id/skip_ad_button"))
+    }
+
+    @Test fun musicAudioAdsNeedAPlayerMarkerAndTitlesStayUntouched() {
+        assertTrue(AdRules.playerAdMarker("audio_ad_header", listOf("Audio ad"), true, music = true))
+        assertTrue(AdRules.playerAdMarker("audio_ad_label", listOf("Anuncio de audio"), true, music = true))
+        assertFalse(AdRules.playerAdMarker("audio_ad_header", listOf("Audio ad"), false, music = true))
+        assertFalse(AdRules.playerAdMarker("title", listOf("Audio ad"), true, music = true))
+        assertFalse(AdRules.playerAdMarker("ad_badge", listOf("Sponsored"), false, music = true))
+        assertFalse(AdRules.adaptiveSkip(listOf("Skip to next track"), true, true))
+        assertTrue(AdRules.skip("audio_ad_skip_button", listOf("Skip audio ad")))
+    }
+
     @Test fun recognizesExactLocalizedSkipControls() {
         assertTrue(AdRules.skip("skip_ad_button", listOf(" Skip ad ")))
         assertTrue(AdRules.skip("skip_ad_button_container", listOf("WERBUNG\u00a0ÜBERSPRINGEN")))
