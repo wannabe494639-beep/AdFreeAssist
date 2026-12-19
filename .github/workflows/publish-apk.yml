@@ -1,0 +1,16 @@
+name: Publish v1.10 preview
+on:
+  push:
+    branches: [downloads-v1.10]
+    paths: [AdFreeAssist-1.10-debug.apk, .github/workflows/publish-apk.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.10 AdFreeAssist-1.10-debug.apk --verify-tag --prerelease --latest=false --title 'AdFree Assist v1.10 – Testversion' --notes-file release-notes-v1.10.md
