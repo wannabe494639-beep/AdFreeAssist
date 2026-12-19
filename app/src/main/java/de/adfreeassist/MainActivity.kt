@@ -3,9 +3,12 @@ package de.adfreeassist
 import android.Manifest
 import android.content.ComponentName
 import android.content.Intent
+import android.database.ContentObserver
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
 import android.view.accessibility.AccessibilityManager
@@ -54,6 +57,9 @@ class MainActivity : ComponentActivity() {
     private var youtubeInstalled by mutableStateOf(false)
     private var youtubeMusicInstalled by mutableStateOf(false)
     private var allowed by mutableStateOf(false)
+    private val accessibilityObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) = refreshAccessibilityPermission()
+    }
     private var batteryExempt by mutableStateOf(false)
     private val requestNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) lifecycleScope.launch { store.edit { it[Option.NOTIFY.key] = true } }
@@ -150,17 +156,39 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        for (setting in listOf(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, Settings.Secure.ACCESSIBILITY_ENABLED)) {
+            contentResolver.registerContentObserver(Settings.Secure.getUriFor(setting), false, accessibilityObserver)
+        }
+        refreshAccessibilityPermission()
+    }
+
+    override fun onStop() {
+        contentResolver.unregisterContentObserver(accessibilityObserver)
+        super.onStop()
+    }
+
+    private fun refreshAccessibilityPermission() {
+        val manager = getSystemService(AccessibilityManager::class.java)
+        val component = ComponentName(this, AdService::class.java)
+        val enabledServices = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
+        val accessibilityEnabled = Settings.Secure.getInt(contentResolver, Settings.Secure.ACCESSIBILITY_ENABLED, -1)
+        if (accessibilityEnabled == 0) {
+            allowed = false
+        } else if (enabledServices != null) {
+            allowed = containsEnabledService(enabledServices, component.flattenToString(), component.flattenToShortString())
+        } else {
+            allowed = manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
+                .any { service -> service.id?.let(ComponentName::unflattenFromString) == component }
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         youtubeInstalled = packageManager.getLaunchIntentForPackage(YOUTUBE) != null
         youtubeMusicInstalled = packageManager.getLaunchIntentForPackage(YOUTUBE_MUSIC) != null
-        val manager = getSystemService(AccessibilityManager::class.java)
-        val component = ComponentName(this, AdService::class.java)
-        allowed = manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
-            .any { service ->
-                val info = service.resolveInfo.serviceInfo
-                ComponentName(info.packageName, info.name) == component
-            }
+        refreshAccessibilityPermission()
         batteryExempt = getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
         if (protection.value == Protection.DISCONNECTED) AudioLease(this).restore()
     }
@@ -244,6 +272,12 @@ class MainActivity : ComponentActivity() {
             })
             Text(status, color = statusColor, style = MaterialTheme.typography.headlineSmall)
             if (activation == Activation.ON) Text(stringResource(state.labelRes))
+            if (activation == Activation.STARTING) {
+                Text(stringResource(R.string.access_service_pending), style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = { openSetting(Settings.ACTION_ACCESSIBILITY_SETTINGS) }) {
+                    Text(stringResource(R.string.access_open))
+                }
+            }
             if (saveFailed) Text(stringResource(R.string.protection_save_failed), color = MaterialTheme.colorScheme.error)
             if (!allowed) AccessibilityHelp()
             else if (prefs.buttonStyle == ProtectionButtonStyle.POWER) {

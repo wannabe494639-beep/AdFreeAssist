@@ -58,3 +58,6 @@ internal fun Context.changeProtection(enabled: Boolean) {
 }
 
 internal fun effectiveProtection(saved: Boolean, change: ProtectionChange?) = change?.enabled ?: saved
+
+internal fun containsEnabledService(services: String, fullName: String, shortName: String): Boolean =
+    services.split(':').any { it == fullName || it == shortName }

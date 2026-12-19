@@ -6,6 +6,15 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ProtectionSettingsTest {
+    @Test fun androidServiceListAcceptsBothComponentFormatsAndRejectsOtherServices() {
+        val fullName = "de.adfreeassist/de.adfreeassist.AdService"
+        val shortName = "de.adfreeassist/.AdService"
+        assertTrue(containsEnabledService("com.other/.Service:$shortName", fullName, shortName))
+        assertTrue(containsEnabledService(fullName, fullName, shortName))
+        assertFalse(containsEnabledService("", fullName, shortName))
+        assertFalse(containsEnabledService("${shortName}Other:com.other/.Service", fullName, shortName))
+    }
+
     @Test fun mainSwitchEnablesProtectionFromLegacyPausedSettings() {
         val prefs = mutablePreferencesOf(
             Option.ENABLED.key to true,

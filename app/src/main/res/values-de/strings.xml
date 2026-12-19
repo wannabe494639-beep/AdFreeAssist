@@ -93,4 +93,5 @@
     <string name="protection_starting">Wartet auf den Android-Dienst</string>
     <string name="protection_save_failed">Die Schutzeinstellung konnte nicht gespeichert werden. Versuche es erneut.</string>
     <string name="open_youtube_music">YouTube Music öffnen</string>
+    <string name="access_service_pending">Android hat den Dienst freigegeben. Falls er getrennt bleibt, prüfe in den Bedienungshilfen, ob AdFree Assist weiterhin eingeschaltet ist.</string>
 </resources>

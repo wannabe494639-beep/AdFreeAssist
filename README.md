@@ -17,6 +17,8 @@ Seit v1.8 unterscheidet die Startseite „Schutz an“, „Schutz aus“, fehlen
 
 Seit v1.9 prüft der Dienst auch die sichtbare Oberfläche der offiziellen YouTube-Music-App. Nur Werbeelemente mit passenden Paket-, Ressourcen- und Beschriftungsmerkmalen lösen Aktionen aus. Audio-Anzeigen ohne zugängliche Bedienelemente, Wiedergabe im Hintergrund und Anzeigen bei gesperrtem Bildschirm werden durch diese Erweiterung nicht zuverlässig erfasst. Wenn YouTube Music installiert ist, kann es von der Startseite geöffnet werden. Gerätetests in beiden Apps stehen aus.
 
+Seit v1.10 prüft AdFree Assist die Android-Liste der freigegebenen Bedienungshilfen beim Öffnen, bei Änderungen und nach der Rückkehr aus den Einstellungen. Die Startseite unterscheidet eine fehlende Freigabe von einem freigegebenen Dienst, der erst noch verbunden werden muss. Die Freigabe wird in Android erteilt.
+
 ## Erkennung, Zählung und Grenzen
 
 - Der Dienst reagiert auf Fenster- und Inhaltsereignisse. Schnelle Inhaltsänderungen werden gebündelt. Es gibt keine periodischen Screenshots oder dauerhaften Abfragen. Der Elementbaum ist auf 480 untersuchte Knoten pro Scan begrenzt. Kurze Folgeprüfungen bestätigen das Verschwinden der Werbeelemente.
@@ -53,7 +55,7 @@ Android Studio mit JDK 17 oder 21 und installiertem Android SDK 36 verwenden. In
 
 Der Gradle Wrapper lädt Gradle 8.11.1 mit hinterlegter SHA-256-Prüfsumme. Die Debug-APK liegt unter `app/build/outputs/apk/debug/app-debug.apk` und wird in GitHub Actions als Artefakt abgelegt. Die Debug-Signatur dient der lokalen Installation. Für eine öffentliche Veröffentlichung wird eine eigene Release-Signatur benötigt.
 
-Der Projektbuild wurde mit JDK 17 und Android SDK 36 ausgeführt. Vierundzwanzig Unit-Tests prüfen die deutschen, englischen und spanischen Erkennungsregeln, die Abgrenzung von normaler Videonavigation, umbenannte Anzeigenhinweise, mehrdeutige Schaltflächen, die Sitzungsgrenzen und den Lautstärkevergleich. Praxistests mit echter YouTube-Werbung sowie Messungen von RAM, CPU und Akku stehen aus.
+Der Projektbuild wurde mit JDK 17 und Android SDK 36 ausgeführt. Fünfundzwanzig Unit-Tests prüfen die deutschen, englischen und spanischen Erkennungsregeln, die Abgrenzung von normaler Videonavigation, umbenannte Anzeigenhinweise, mehrdeutige Schaltflächen, die Sitzungsgrenzen und den Lautstärkevergleich. Praxistests mit echter YouTube-Werbung sowie Messungen von RAM, CPU und Akku stehen aus.
 
 Für einen Gerätetest YouTube auf Deutsch und Englisch mit überspringbarer und nicht überspringbarer Werbung prüfen. Dabei zwischen Hochformat, Querformat und Vollbild wechseln. Während der Stummschaltung die Medienlautstärke manuell ändern, YouTube verlassen, den Bildschirm sperren und den Dienst deaktivieren. Auf HyperOS zusätzlich nach einem Neustart den Verbindungsstatus kontrollieren.
 

@@ -93,4 +93,5 @@
     <string name="protection_starting">Waiting for accessibility service</string>
     <string name="protection_save_failed">Could not save the protection setting. Try again.</string>
     <string name="open_youtube_music">Open YouTube Music</string>
+    <string name="access_service_pending">Android has allowed the service. If it stays disconnected, check that AdFree Assist is still enabled in Accessibility settings.</string>
 </resources>
