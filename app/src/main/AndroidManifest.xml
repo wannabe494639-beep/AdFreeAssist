@@ -6,16 +6,16 @@
         <package android:name="com.google.android.apps.youtube.music" />
     </queries>
     <application android:allowBackup="false" android:fullBackupContent="false"
-        android:dataExtractionRules="@xml/data_extraction" android:label="AdFree Assist"
+        android:dataExtractionRules="@xml/data_extraction" android:label="@string/app_name"
         android:icon="@drawable/shield" android:theme="@android:style/Theme.Material.NoActionBar">
-        <activity android:name=".MainActivity" android:exported="true">
+        <activity android:name="de.adfreeassist.MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
-        <service android:name=".AdService" android:exported="true"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:label="AdFree Assist">
+        <service android:name="de.adfreeassist.AdService" android:exported="true"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:label="@string/app_name">
             <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
             <meta-data android:name="android.accessibilityservice" android:resource="@xml/accessibility"/>
         </service>

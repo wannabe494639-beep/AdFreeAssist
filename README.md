@@ -19,6 +19,13 @@ Seit v1.9 prüft der Dienst auch die sichtbare Oberfläche der offiziellen YouTu
 
 Seit v1.10 prüft AdFree Assist die Android-Liste der freigegebenen Bedienungshilfen beim Öffnen, bei Änderungen und nach der Rückkehr aus den Einstellungen. Die Startseite unterscheidet eine fehlende Freigabe von einem freigegebenen Dienst, der erst noch verbunden werden muss. Die Freigabe wird in Android erteilt.
 
+
+### Parallel zur bisherigen Ausgabe installieren
+
+Das GitHub-Release v1.11 enthält **AdFree Assist Plus** mit der Paketkennung `de.adfreeassist.parallel`. Es kann neben `de.adfreeassist` installiert werden. Die bisherige Ausgabe behält ihre gespeicherten Einstellungen und Statistiken. Plus hat eigene Einstellungen und Zähler sowie eine eigene Android-Freigabe. Für die Verwendung von Plus schalte den bisherigen Schutz aus und aktiviere die Bedienungshilfe für AdFree Assist Plus.
+
+Baue die Plus-APK mit `./gradlew -PadfreeParallelInstall=true :app:assembleDebug`.
+
 ## Erkennung, Zählung und Grenzen
 
 - Der Dienst reagiert auf Fenster- und Inhaltsereignisse. Schnelle Inhaltsänderungen werden gebündelt. Es gibt keine periodischen Screenshots oder dauerhaften Abfragen. Der Elementbaum ist auf 480 untersuchte Knoten pro Scan begrenzt. Kurze Folgeprüfungen bestätigen das Verschwinden der Werbeelemente.

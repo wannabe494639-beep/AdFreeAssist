@@ -3,15 +3,18 @@ plugins {
     id("org.jetbrains.kotlin.android") version "2.1.20"
     id("org.jetbrains.kotlin.plugin.compose") version "2.1.20"
 }
+val parallelInstall = providers.gradleProperty("adfreeParallelInstall").orNull == "true"
+
 android {
     namespace = "de.adfreeassist"
     compileSdk = 36
     defaultConfig {
-        applicationId = "de.adfreeassist"
+        applicationId = if (parallelInstall) "de.adfreeassist.parallel" else "de.adfreeassist"
+        resValue("string", "app_name", if (parallelInstall) "AdFree Assist Plus" else "AdFree Assist")
         minSdk = 29
         targetSdk = 36
-        versionCode = 11
-        versionName = "1.10"
+        versionCode = 12
+        versionName = "1.11"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

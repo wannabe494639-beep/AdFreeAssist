@@ -5,18 +5,18 @@
     <string name="diagnostics">Diagnostics</string>
     <string name="setup_title">Set up YouTube protection</string>
     <string name="setup_permission">1. Allow accessibility access</string>
-    <string name="setup_allowed">AdFree Assist is enabled in Android.</string>
-    <string name="setup_steps">Open accessibility settings. Select AdFree Assist, possibly under Installed apps, turn it on, then return here.</string>
-    <string name="setup_privacy">This permission lets AdFree Assist find and press ad buttons in YouTube. Processing stays on this device.</string>
+    <string name="setup_allowed">%1$s is enabled in Android.</string>
+    <string name="setup_steps">Open accessibility settings. Select %1$s, possibly under Installed apps, turn it on, then return here.</string>
+    <string name="setup_privacy">This permission lets %1$s find and press ad buttons in YouTube. Processing stays on this device.</string>
     <string name="setup_audio">2. Choose audio behavior</string>
     <string name="setup_mute">Also mute ads</string>
-    <string name="setup_music">Leave this off for music. AdFree Assist still skips supported ads and leaves media volume alone.</string>
+    <string name="setup_music">Leave this off for music. %1$s still skips supported ads and leaves media volume alone.</string>
     <string name="protection_activate">Activate protection</string>
     <string name="access_denied">App access was denied</string>
     <string name="restricted_step_one">1. Open App info below. Tap ⋮ in the upper-right corner, then Allow restricted settings. Confirm the Android prompt.</string>
     <string name="app_info_step">1. Open App info</string>
-    <string name="restricted_step_two">2. Return here. Open accessibility settings and enable AdFree Assist under Downloaded apps. Then return here again.</string>
-    <string name="restricted_missing">If the option is missing, first try enabling AdFree Assist in accessibility settings. Close the Android message and reopen App info.</string>
+    <string name="restricted_step_two">2. Return here. Open accessibility settings and enable %1$s under Downloaded apps. Then return here again.</string>
+    <string name="restricted_missing">If the option is missing, first try enabling %1$s in accessibility settings. Close the Android message and reopen App info.</string>
     <string name="access_open_step">2. Open accessibility settings</string>
     <string name="access_open">Open accessibility settings</string>
     <string name="access_help">Access denied?</string>
@@ -93,5 +93,5 @@
     <string name="protection_starting">Waiting for accessibility service</string>
     <string name="protection_save_failed">Could not save the protection setting. Try again.</string>
     <string name="open_youtube_music">Open YouTube Music</string>
-    <string name="access_service_pending">Android has allowed the service. If it stays disconnected, check that AdFree Assist is still enabled in Accessibility settings.</string>
+    <string name="access_service_pending">Android has allowed the service. If it stays disconnected, check that %1$s is still enabled in Accessibility settings.</string>
 </resources>

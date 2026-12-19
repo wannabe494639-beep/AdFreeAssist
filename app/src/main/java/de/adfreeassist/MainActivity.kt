@@ -206,10 +206,10 @@ class MainActivity : ComponentActivity() {
         Text(stringResource(R.string.setup_title), style = MaterialTheme.typography.headlineMedium)
         Section(stringResource(R.string.setup_permission)) {
             if (allowed) {
-                Text(stringResource(R.string.setup_allowed))
+                Text(stringResource(R.string.setup_allowed, stringResource(R.string.app_name)))
             } else {
-                Text(stringResource(R.string.setup_steps))
-                Text(stringResource(R.string.setup_privacy))
+                Text(stringResource(R.string.setup_steps, stringResource(R.string.app_name)))
+                Text(stringResource(R.string.setup_privacy, stringResource(R.string.app_name)))
                 AccessibilityHelp()
             }
         }
@@ -219,7 +219,7 @@ class MainActivity : ComponentActivity() {
                 Switch(checked = muteAds, onCheckedChange = { muteAds = it },
                     modifier = Modifier.semantics { contentDescription = muteLabel })
             }
-            Text(stringResource(R.string.setup_music))
+            Text(stringResource(R.string.setup_music, stringResource(R.string.app_name)))
         }
         Button(onClick = { finish(muteAds) }, enabled = allowed, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.protection_activate))
@@ -234,8 +234,8 @@ class MainActivity : ComponentActivity() {
             OutlinedButton(onClick = {
                 openSetting(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$packageName".toUri())
             }) { Text(stringResource(R.string.app_info_step)) }
-            Text(stringResource(R.string.restricted_step_two))
-            Text(stringResource(R.string.restricted_missing),
+            Text(stringResource(R.string.restricted_step_two, stringResource(R.string.app_name)))
+            Text(stringResource(R.string.restricted_missing, stringResource(R.string.app_name)),
                 style = MaterialTheme.typography.bodySmall)
         }
         OutlinedButton(onClick = { openSetting(Settings.ACTION_ACCESSIBILITY_SETTINGS) }) {
@@ -273,7 +273,7 @@ class MainActivity : ComponentActivity() {
             Text(status, color = statusColor, style = MaterialTheme.typography.headlineSmall)
             if (activation == Activation.ON) Text(stringResource(state.labelRes))
             if (activation == Activation.STARTING) {
-                Text(stringResource(R.string.access_service_pending), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.access_service_pending, stringResource(R.string.app_name)), style = MaterialTheme.typography.bodySmall)
                 TextButton(onClick = { openSetting(Settings.ACTION_ACCESSIBILITY_SETTINGS) }) {
                     Text(stringResource(R.string.access_open))
                 }
@@ -417,7 +417,7 @@ class MainActivity : ComponentActivity() {
 @Composable private fun Brand() {
     Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
         Image(painterResource(R.drawable.shield), contentDescription = null, modifier = Modifier.size(56.dp))
-        Text("AdFree Assist", style = MaterialTheme.typography.headlineMedium)
+        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
     }
 }
 

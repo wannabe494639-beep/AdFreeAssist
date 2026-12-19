@@ -5,18 +5,18 @@
     <string name="diagnostics">Diagnose</string>
     <string name="setup_title">YouTube-Schutz einrichten</string>
     <string name="setup_permission">1. Bedienungshilfe freigeben</string>
-    <string name="setup_allowed">AdFree Assist ist in Android aktiviert.</string>
-    <string name="setup_steps">Öffne die Bedienungshilfen. Tippe auf „AdFree Assist“, gegebenenfalls unter „Installierte Apps“, aktiviere den Dienst und kehre hierher zurück.</string>
-    <string name="setup_privacy">Die Freigabe erlaubt AdFree Assist, Werbeschaltflächen in YouTube zu erkennen und zu betätigen. Die Verarbeitung bleibt auf dem Gerät.</string>
+    <string name="setup_allowed">%1$s ist in Android aktiviert.</string>
+    <string name="setup_steps">Öffne die Bedienungshilfen. Tippe auf „%1$s“, gegebenenfalls unter „Installierte Apps“, aktiviere den Dienst und kehre hierher zurück.</string>
+    <string name="setup_privacy">Die Freigabe erlaubt %1$s, Werbeschaltflächen in YouTube zu erkennen und zu betätigen. Die Verarbeitung bleibt auf dem Gerät.</string>
     <string name="setup_audio">2. Ton auswählen</string>
     <string name="setup_mute">Werbung zusätzlich stummschalten</string>
-    <string name="setup_music">Beim Musikhören empfiehlt sich „Aus“. AdFree Assist überspringt erkannte Werbung weiterhin und lässt die Medienlautstärke in Ruhe.</string>
+    <string name="setup_music">Beim Musikhören empfiehlt sich „Aus“. %1$s überspringt erkannte Werbung weiterhin und lässt die Medienlautstärke in Ruhe.</string>
     <string name="protection_activate">Schutz aktivieren</string>
     <string name="access_denied">App wurde Zugriff verweigert</string>
     <string name="restricted_step_one">1. Öffne unten die App-Info. Tippe oben rechts auf ⋮ und dann auf „Eingeschränkte Einstellungen zulassen“. Bestätige die Android-Abfrage.</string>
     <string name="app_info_step">1. App-Info öffnen</string>
-    <string name="restricted_step_two">2. Kehre hierher zurück. Öffne die Bedienungshilfen und schalte AdFree Assist unter „Heruntergeladene Apps“ ein. Kehre danach wieder hierher zurück.</string>
-    <string name="restricted_missing">Fehlt der Menüpunkt in der App-Info? Versuche zuerst, AdFree Assist in den Bedienungshilfen einzuschalten. Schließe die Android-Meldung und öffne die App-Info erneut.</string>
+    <string name="restricted_step_two">2. Kehre hierher zurück. Öffne die Bedienungshilfen und schalte %1$s unter „Heruntergeladene Apps“ ein. Kehre danach wieder hierher zurück.</string>
+    <string name="restricted_missing">Fehlt der Menüpunkt in der App-Info? Versuche zuerst, %1$s in den Bedienungshilfen einzuschalten. Schließe die Android-Meldung und öffne die App-Info erneut.</string>
     <string name="access_open_step">2. Bedienungshilfen öffnen</string>
     <string name="access_open">Bedienungshilfen öffnen</string>
     <string name="access_help">Zugriff verweigert?</string>
@@ -93,5 +93,5 @@
     <string name="protection_starting">Wartet auf den Android-Dienst</string>
     <string name="protection_save_failed">Die Schutzeinstellung konnte nicht gespeichert werden. Versuche es erneut.</string>
     <string name="open_youtube_music">YouTube Music öffnen</string>
-    <string name="access_service_pending">Android hat den Dienst freigegeben. Falls er getrennt bleibt, prüfe in den Bedienungshilfen, ob AdFree Assist weiterhin eingeschaltet ist.</string>
+    <string name="access_service_pending">Android hat den Dienst freigegeben. Falls er getrennt bleibt, prüfe in den Bedienungshilfen, ob %1$s weiterhin eingeschaltet ist.</string>
 </resources>

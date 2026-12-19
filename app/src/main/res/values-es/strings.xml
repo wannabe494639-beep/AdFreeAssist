@@ -5,18 +5,18 @@
     <string name="diagnostics">Diagnóstico</string>
     <string name="setup_title">Configurar la protección de YouTube</string>
     <string name="setup_permission">1. Permitir el acceso de accesibilidad</string>
-    <string name="setup_allowed">AdFree Assist está activado en Android.</string>
-    <string name="setup_steps">Abre los ajustes de accesibilidad. Selecciona AdFree Assist, quizá en Aplicaciones instaladas, actívalo y vuelve aquí.</string>
-    <string name="setup_privacy">Este permiso permite a AdFree Assist detectar y pulsar los botones de anuncios en YouTube. El procesamiento se queda en este dispositivo.</string>
+    <string name="setup_allowed">%1$s está activado en Android.</string>
+    <string name="setup_steps">Abre los ajustes de accesibilidad. Selecciona %1$s, quizá en Aplicaciones instaladas, actívalo y vuelve aquí.</string>
+    <string name="setup_privacy">Este permiso permite a %1$s detectar y pulsar los botones de anuncios en YouTube. El procesamiento se queda en este dispositivo.</string>
     <string name="setup_audio">2. Elegir el comportamiento del audio</string>
     <string name="setup_mute">Silenciar también los anuncios</string>
-    <string name="setup_music">Deja esta opción desactivada para escuchar música. AdFree Assist seguirá omitiendo los anuncios compatibles sin tocar el volumen multimedia.</string>
+    <string name="setup_music">Deja esta opción desactivada para escuchar música. %1$s seguirá omitiendo los anuncios compatibles sin tocar el volumen multimedia.</string>
     <string name="protection_activate">Activar protección</string>
     <string name="access_denied">Se ha denegado el acceso a la aplicación</string>
     <string name="restricted_step_one">1. Abre la información de la aplicación. Toca ⋮ arriba a la derecha y elige Permitir ajustes restringidos. Confirma la solicitud de Android.</string>
     <string name="app_info_step">1. Abrir información de la aplicación</string>
-    <string name="restricted_step_two">2. Vuelve aquí. Abre los ajustes de accesibilidad y activa AdFree Assist en Aplicaciones descargadas. Luego vuelve aquí.</string>
-    <string name="restricted_missing">Si falta la opción, intenta activar AdFree Assist en los ajustes de accesibilidad. Cierra el aviso de Android y vuelve a abrir la información de la aplicación.</string>
+    <string name="restricted_step_two">2. Vuelve aquí. Abre los ajustes de accesibilidad y activa %1$s en Aplicaciones descargadas. Luego vuelve aquí.</string>
+    <string name="restricted_missing">Si falta la opción, intenta activar %1$s en los ajustes de accesibilidad. Cierra el aviso de Android y vuelve a abrir la información de la aplicación.</string>
     <string name="access_open_step">2. Abrir ajustes de accesibilidad</string>
     <string name="access_open">Abrir ajustes de accesibilidad</string>
     <string name="access_help">¿Acceso denegado?</string>
@@ -93,5 +93,5 @@
     <string name="protection_starting">Esperando al servicio de accesibilidad</string>
     <string name="protection_save_failed">No se pudo guardar el ajuste de protección. Inténtalo de nuevo.</string>
     <string name="open_youtube_music">Abrir YouTube Music</string>
-    <string name="access_service_pending">Android ha autorizado el servicio. Si sigue desconectado, comprueba que AdFree Assist esté activado en los ajustes de accesibilidad.</string>
+    <string name="access_service_pending">Android ha autorizado el servicio. Si sigue desconectado, comprueba que %1$s esté activado en los ajustes de accesibilidad.</string>
 </resources>

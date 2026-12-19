@@ -332,7 +332,7 @@ class AdService : AccessibilityService() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         try {
             notifications.notify(1, Notification.Builder(this, "status").setSmallIcon(R.drawable.shield)
-                .setContentTitle("AdFree Assist").setContentText(localized.getString(state.labelRes))
+                .setContentTitle(localized.getString(R.string.app_name)).setContentText(localized.getString(state.labelRes))
                 .setContentIntent(open).setOnlyAlertOnce(true).setOngoing(true).build())
         } catch (_: SecurityException) {
             // The notification permission can change after the check.
