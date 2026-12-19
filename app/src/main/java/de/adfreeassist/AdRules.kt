@@ -21,7 +21,7 @@ internal object AdRules {
         "skip ad", "skip ads", "werbung überspringen", "anzeigen überspringen", "anzeige überspringen",
         "omitir anuncio", "omitir anuncios", "saltar anuncio", "saltar anuncios",
         "skip advertisement", "skip audio ad", "audio-werbung überspringen",
-        "omitir anuncio de audio"
+        "omitir anuncio de audio", "skip this ad", "diese werbung überspringen", "omitir este anuncio"
     )
     private val skipLabels = explicitSkipLabels + setOf("skip", "überspringen", "omitir", "saltar")
     private val audioBadge = Regex("""(?:audio ad|audio advertisement|audio-werbung|anuncio de audio)(?:\s*[·•|–-]\s*\d{1,2}:\d{2})?""")
@@ -36,12 +36,13 @@ internal object AdRules {
     private val spaces = Regex("""[\s\u00a0\u202f]+""")
 
     private fun normalized(label: String) = label.replace(spaces, " ").trim().lowercase(Locale.ROOT)
+    private fun normalizedControl(label: String) = normalized(label).trimEnd('.', '!', '…').trimEnd()
     private fun tokens(id: String) = idWords.findAll(id).map { it.value }.toSet()
 
     fun mightBeSkip(id: String?) = id in skipIds || id?.contains("skip") == true
 
     fun skip(id: String?, labels: List<String>): Boolean {
-        if (id in skipIds) return labels.isEmpty() || labels.any { normalized(it) in skipLabels }
+        if (id in skipIds) return labels.isEmpty() || labels.any { normalizedControl(it) in skipLabels }
         if (id == null || !mightBeSkip(id)) return false
         val words = tokens(id)
         return "skip" in words && words.any(adWords::contains) &&
@@ -73,12 +74,12 @@ internal object AdRules {
         }.distinct().singleOrNull()
 
     fun adaptiveSkip(labels: List<String>, samePlayerHasMarker: Boolean, uniqueCandidate: Boolean) =
-        samePlayerHasMarker && uniqueCandidate && labels.any { normalized(it) in explicitSkipLabels }
+        samePlayerHasMarker && uniqueCandidate && explicitSkip(labels)
 
     fun mightBeMarker(id: String, inPlayer: Boolean) =
         id in badgeIds || (inPlayer && (id in audioBadgeIds || ("ad" in id && markerWords.any(id::contains))))
 
-    fun explicitSkip(labels: List<String>) = labels.any { normalized(it) in explicitSkipLabels }
+    fun explicitSkip(labels: List<String>) = labels.any { normalizedControl(it) in explicitSkipLabels }
 }
 
 internal data class AdPosition(val index: Int, val total: Int)

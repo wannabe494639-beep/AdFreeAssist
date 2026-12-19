@@ -20,6 +20,8 @@ class AdRulesTest {
         assertFalse(AdRules.playerAdMarker("ad_badge", listOf("Sponsored"), false, music = true))
         assertFalse(AdRules.adaptiveSkip(listOf("Skip to next track"), true, true))
         assertTrue(AdRules.skip("audio_ad_skip_button", listOf("Skip audio ad")))
+        assertTrue(AdRules.skip("skip_ad_button", listOf("Diese Werbung überspringen.")))
+        assertFalse(AdRules.skip("skip_ad_button", listOf("Skip ad in 5…")))
     }
 
     @Test fun recognizesExactLocalizedSkipControls() {
